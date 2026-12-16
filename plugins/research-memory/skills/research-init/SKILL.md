@@ -15,7 +15,7 @@ Templates live in `${CLAUDE_SKILL_DIR}/templates/`. The plugin version is `versi
 | In templates/ | Destination |
 |---|---|
 | `AGENTS.md` | `AGENTS.md` |
-| `CLAUDE.md` | `CLAUDE.md` (only loads AGENTS.md via `@AGENTS.md`) |
+| `CLAUDE.md` | `CLAUDE.md` (loads AGENTS.md via `@AGENTS.md`, plus 「Compact instructions」 for what a compaction summary must keep) |
 | `MEMORY.md` | `MEMORY.md` |
 | `CONTRIBUTING.md` | `CONTRIBUTING.md` (branch naming and tags) |
 | Everything under `docs/` (`research_context.md`, `datasets.md`, `related_work.md`, `references.bib`, `how_to_run.md`, `experiments.md`, `results.md`, `decisions.md`, `papers/_template.md`, `papers/README.md` (index), `literature/*.md`) | `docs/` (same layout) |
@@ -29,7 +29,7 @@ First, find the repository root with `git rev-parse --show-toplevel`. If this is
 1. Copy every file in the file map. **Never overwrite an existing file**; if one exists, tell the user and ask whether to merge or keep it.
 2. Add `logs/*.md merge=union` to `.gitattributes` (create or append). It keeps log lines from both branches when branches are merged.
 3. Set `"template_version"` in `.research-memory.json` to the plugin version.
-4. Check that `watch` in `.research-memory.json` (paths whose changes count as research-relevant; files are allowed) matches the actual layout. If not, propose paths that exist. Do **not** include the experiment output directory (e.g., `outputs/`, `results/`): it changes continuously while an experiment runs, and the Stop hook would block on every response.
+4. Check that `watch` in `.research-memory.json` (paths whose changes count as research-relevant; files are allowed) matches the actual layout. If not, propose paths that exist. Include files that define the run environment (e.g., `compose.yaml`, `Dockerfile*`, `requirements.txt`, lock files) and directories holding experiment code (e.g., `experiments/`), not only `src/`. Do **not** include the experiment output directory (e.g., `outputs/`, `results/`): it changes continuously while an experiment runs, and the Stop hook would block on every response.
 5. If `.gitignore` excludes the results directory, ask whether to commit only small metadata (configs, CSV/JSON metrics, run records).
 6. Do not commit on your own. Show this command and commit only if the user asks:
    ```bash

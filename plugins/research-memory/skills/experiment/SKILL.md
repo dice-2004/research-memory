@@ -26,7 +26,7 @@ If `docs/how_to_run.md` exists, it is the authoritative run procedure: follow it
 - Output goes to `outputs/exp-NNN_<name>/` (or the results directory named in AGENTS.md). **Never overwrite an existing experiment directory.**
 - **Re-running with a change** (code, config, procedure, or data) means a new branch and a new ID (`exp-NNN_<name>/` of its own), so earlier results stay. Re-running without any change (e.g., retrying a failed run) keeps the same ID; if it would overwrite earlier output, ask the user first.
 - Always use the ID in logs, MEMORY.md, and reports.
-- When the experiment (branch) starts, add one row to `docs/experiments.md`.
+- When the experiment (branch) starts, add one row to `docs/experiments.md` and a heading under 「各ブランチの概要」.
 
 ## 3. Reproducibility checklist
 
@@ -69,7 +69,7 @@ See docs/datasets.md for dataset-specific caveats.
 ## 7. Recording
 
 - Add one row to `docs/results.md`: path of the final table (the original file), main numbers, comparison targets with their sources, verification status, and a link to the log. Copy numbers from the original file; never retype them from memory.
-- Update the row in `docs/experiments.md` (状態, 結論).
+- Update the row in `docs/experiments.md` (状態, 結論) and its 「各ブランチの概要」 entry (what was done, what was learned, where to look, as relative Markdown links).
 - With the research-log Skill, append an experiment block to today's log (experiment ID, purpose, settings, results, discussion, next steps).
 - Propose an update to 「現在の実験状態」 in MEMORY.md (requires approval).
 

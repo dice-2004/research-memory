@@ -78,11 +78,11 @@ docs/dev/history.md                        開発の経緯・決定・却下・�
 - Obsidian 連携は「今は」不要（あとで使えるよう、ノートは普通の Markdown リンクで書く。wikilink は使わない）。
 - 機密情報の技術的な遮断（permissions.deny など）は「今は」入れない（AGENTS.md のルールのみ）。
 
-## 現状（最終確認: 2026-11-10）
+## 現状（最終確認: 2026-12-16）
 
-- 版: 0.3.8（タグ v0.3.7・v0.3.8 は未付与の可能性あり。0.3.8 で Claude Code の作業場所を「ユーザーと同じフォルダ・同じブランチ」に変更し、worktree 方式は廃止）。タグ v0.3.0〜v0.3.6 はユーザーがサーバーで付けて GitHub に push 済み（clone したら `git fetch --tags` で取れる）。
+- 版: 0.3.9（vitcore-loco からの逆輸入の第3弾。タグ v0.3.7〜v0.3.9 は未付与の可能性あり。0.3.8 で Claude Code の作業場所を「ユーザーと同じフォルダ・同じブランチ」に変更し、worktree 方式は廃止）。タグ v0.3.0〜v0.3.6 はユーザーがサーバーで付けて GitHub に push 済み（clone したら `git fetch --tags` で取れる）。
 - Europa の `~/research-memory-marketplace` はこのリポジトリの clone。プラグインはこのフォルダから直接読み込まれる（`/reload-plugins` の表示で確認済み）。アップグレード時のタグを使った差分も、Europa で動いた（v0.3.1→v0.3.4）。
-- vitcore-loco は template_version 0.3.6 までアップグレード済み。`chore/002_update-research-memory` は MR で master にマージ済み（2026-11-01 16:05 にユーザーから完了の連絡）。マージ後の `docs/experiments.md` の 002 の状態の更新は、vitcore-loco の次のブランチ exp/003 の最初の作業（vitcore-loco の MEMORY.md に記載済み）。
+- vitcore-loco は template_version 0.3.6（2026-12-16 時点、exp/011 の作業中）。`chore/002_update-research-memory` は MR で master にマージ済み（2026-11-01 16:05 にユーザーから完了の連絡）。マージ後の `docs/experiments.md` の 002 の状態の更新は、vitcore-loco の次のブランチ exp/003 の最初の作業（vitcore-loco の MEMORY.md に記載済み）。
 - 古くなりやすいので、この節は作業のたびに確かめて日付を更新する。
 
 ## 未検証（実際のセッションでしか確かめられないもの）

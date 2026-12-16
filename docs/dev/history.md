@@ -32,6 +32,7 @@
 | ブランチは一切削除しない（不採用は archive/ タグ） | README と CONTRIBUTING.md の矛盾をユーザーが「削除しない」で決着 | 0.3.5 |
 | **変更を加えて実験をやり直すときは、新しいブランチと実験ID**（結果は新しい `exp-NNN_<名前>/`）。変更なしのやり直しは同じIDで、上書きになるなら先に確認 | ユーザーの決定（vitcore-loco の `results/exp-NNN_<名前>/` の形が一番よい） | 0.3.6 |
 | Claude Code（remote-control を含む）はユーザーと**同じフォルダ・同じブランチ**で作業する（remote-control は `--spawn same-dir`）。Claude の作業中はユーザーは編集・ブランチ切り替えをしない。誤って作られた worktree と使い捨てのブランチだけは削除してよい | vitcore-loco で決めた運用（2026-11-10）をユーザーが逆輸入。0.3.7 の worktree 方式を置き換え | 0.3.8 |
+| vitcore-loco の 0.3.6 以降の変更から汎用の部分を逆輸入（圧縮時の要約の指示、本文を読む、テストの結果で決める主体と明記、都合の悪い結果、区切りのまとめ、相対リンクの決まり、`thesis`/`paper`、各ブランチの概要 など）。研究固有の部分（Docker・個人ノート・Obsidian の運用）は外した | 研究側の差分をユーザーが貼り、Claude が仕分けてユーザーが了承（2026-12-16） | 0.3.9 |
 | `watch` の既定から `outputs/` を外す | 実験の実行中に変わり続け、Stop hook が毎回止めるため（`results/` を外したのと同じ理由） | 0.3.6 |
 
 ## 3. 検討して採らなかったもの
@@ -64,6 +65,7 @@
 | 0.3.6 | 8a53de0 | サブエージェントのレビューで見つかった不具合の修正: hook の同時実行で state.json の記録が消える、日本語のファイル名に印が付かない、`outputs/` の監視、AI が勝手にコミットしうる手順、生成ファイルの統合、実験IDの決まり、古い README-use 等。試験を23項目に |
 | 0.3.7 | c9f4506 | worktree の運用（AGENTS.md の表に1行、CONTRIBUTING.md に「Claude Code の作業場所」の節） |
 | 0.3.8 | 7f4f9b7 | Claude Code の作業場所を同じフォルダ・同じブランチ方式に変更（worktree 方式を廃止） |
+| 0.3.9 | （PR） | vitcore-loco からの逆輸入（第3弾）: CLAUDE.md の Compact instructions、AGENTS.md のルール5つ、CONTRIBUTING.md の種別とスコープ、experiments.md の「各ブランチの概要」、decisions.md・how_to_run.md の補足、research-init の `watch` の助言 |
 
 ## 5. 未解決・未検証
 
@@ -72,6 +74,7 @@
 - auto mode・Projects の「Work locally」での PreToolUse の承認の挙動。
 - PostToolUse の印の、実際のセッションでの挙動。
 - （2026-11-01 16:05 時点）vitcore-loco は 0.3.6 まで取り込み済みで、`chore/002_update-research-memory` は master にマージ済み（ユーザーの連絡）。マージ後の experiments.md の 002 の更新は、次のブランチ exp/003 の最初の作業（vitcore-loco 側の MEMORY.md に記載済み）。
+- （2026-12-16）vitcore-loco の AGENTS.md から、テンプレートの「同意せず指摘する」ルール、冒頭の「黙って合わせず」、§6 の experiments.md のチェックが消えている。次のアップグレードで戻すことをユーザーに提案済み。vitcore-loco は template_version 0.3.6。
 - `guard_memory.py` は `git pull` / `git switch` / `git cherry-pick` による MEMORY.md の変更を検出しない（レビューで指摘。実害は小さいので保留）。
 
 ## 6. やりたいこと（ユーザーが言えば着手。勝手には始めない）
