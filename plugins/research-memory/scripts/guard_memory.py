@@ -10,7 +10,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from common import find_root, read_input  # noqa: E402
+from common import find_root, is_research_root, read_input  # noqa: E402
 
 FILE_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 # MEMORY.md に触れる Bash のうち、書き込みの可能性があるもの
@@ -40,6 +40,17 @@ def ask():
     )
 
 
+def is_memory_file(path, root):
+    """このプロジェクトの MEMORY.md か、別の研究リポジトリ（同じ研究の別の clone など）の MEMORY.md か。"""
+    path = path.replace("\\", "/")
+    if not os.path.isabs(path):
+        path = os.path.join(root, path)
+    real = os.path.realpath(path)
+    if os.path.basename(real) != "MEMORY.md":
+        return False
+    return real == os.path.realpath(os.path.join(root, "MEMORY.md")) or is_research_root(os.path.dirname(real))
+
+
 def main():
     data = read_input()
     root = find_root(data)
@@ -47,11 +58,9 @@ def main():
         return 0
     tool = data.get("tool_name", "")
     tin = data.get("tool_input") or {}
-    memory = os.path.realpath(os.path.join(root, "MEMORY.md"))
-
     if tool in FILE_TOOLS:
         path = tin.get("file_path") or tin.get("notebook_path") or ""
-        if path and os.path.realpath(path.replace("\\", "/")) == memory:
+        if path and is_memory_file(path, root):
             ask()
     elif tool in ("Bash", "PowerShell"):
         cmd = tin.get("command") or ""

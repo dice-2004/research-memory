@@ -17,6 +17,7 @@ from common import (  # noqa: E402
     read_input,
     run_git,
     save_state,
+    sibling_roots,
     state_lock,
     today_log_rel,
 )
@@ -158,6 +159,27 @@ def main():
         if last:
             out.append(f"\n## Table of contents of the latest log logs/{last}")
             out.extend(toc_of(os.path.join(root, "logs", last)) or ["(no blocks)"])
+
+    # 2b. 同じ研究の別の clone（.research-memory.local.json の sibling_clones）
+    siblings = sibling_roots(root, cfg)
+    if siblings:
+        out.append("\n## Sibling clones of this research repository")
+        out.append(
+            f"This session's project root is {root} (branch: "
+            f"{(run_git(['branch', '--show-current'], root) or '').strip() or 'detached'}). "
+            "MEMORY.md is maintained only there; never edit a sibling clone's MEMORY.md. "
+            "Record events about work done in a sibling clone in that clone's own logs/ file for today, "
+            "using its absolute path (research-log Skill). Before editing files in any clone, check which clone and branch you are in."
+        )
+        for sib in siblings:
+            branch = (run_git(["branch", "--show-current"], sib) or "").strip() or "detached"
+            sib_log = os.path.join(sib, today_rel)
+            out.append(f"\n### {sib} (branch: {branch})")
+            if os.path.isfile(sib_log):
+                out.append(f"Table of contents of {sib_log}:")
+                out.extend(toc_of(sib_log, limit=20) or ["(no blocks)"])
+            else:
+                out.append(f"No log for today yet ({sib_log}).")
 
     # 3. archive/ タグのうち MEMORY.md に載っていないもの
     tags = (run_git(["tag", "-l", "archive/*"], root) or "").split()

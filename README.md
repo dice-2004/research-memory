@@ -66,7 +66,7 @@ Claude Code で次を実行します。
 /research-memory:research-init
 ```
 
-AGENTS.md・CLAUDE.md・CONTRIBUTING.md・MEMORY.md・docs/（実験一覧 experiments.md、結果の索引 results.md、実行手順 how_to_run.md、過去の判断 decisions.md を含む）・logs/_template.md・.research-memory.json・.gitattributes（ログのマージ設定）が作られます。その後、AGENTS.md・CONTRIBUTING.md・docs/how_to_run.md の `<...>` と docs/research_context.md を埋めてください（AI と相談しながら埋めてかまいません。確定させるのはあなたです）。
+AGENTS.md・CLAUDE.md・CONTRIBUTING.md・MEMORY.md・docs/（実験一覧 experiments.md、結果の索引 results.md、実行手順 how_to_run.md、過去の判断 decisions.md を含む）・logs/_template.md・.research-memory.json が作られます。その後、AGENTS.md・CONTRIBUTING.md・docs/how_to_run.md の `<...>` と docs/research_context.md を埋めてください（AI と相談しながら埋めてかまいません。確定させるのはあなたです）。
 
 ## 新しい版に更新する（プラグインと研究リポジトリの両方）
 

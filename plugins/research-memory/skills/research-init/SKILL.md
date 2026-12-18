@@ -27,13 +27,13 @@ First, find the repository root with `git rev-parse --show-toplevel`. If this is
 ## A. Initial setup
 
 1. Copy every file in the file map. **Never overwrite an existing file**; if one exists, tell the user and ask whether to merge or keep it.
-2. Add `logs/*.md merge=union` to `.gitattributes` (create or append). It keeps log lines from both branches when branches are merged.
+2. Do **not** add `merge=union` for `logs/` to `.gitattributes`. A union merge can silently drop lines when two branches append blocks that end the same way; log conflicts are resolved by hand instead (research-log Skill, 2a).
 3. Set `"template_version"` in `.research-memory.json` to the plugin version.
 4. Check that `watch` in `.research-memory.json` (paths whose changes count as research-relevant; files are allowed) matches the actual layout. If not, propose paths that exist. Include files that define the run environment (e.g., `compose.yaml`, `Dockerfile*`, `requirements.txt`, lock files) and directories holding experiment code (e.g., `experiments/`), not only `src/`. Do **not** include the experiment output directory (e.g., `outputs/`, `results/`): it changes continuously while an experiment runs, and the Stop hook would block on every response.
 5. If `.gitignore` excludes the results directory, ask whether to commit only small metadata (configs, CSV/JSON metrics, run records).
 6. Do not commit on your own. Show this command and commit only if the user asks:
    ```bash
-   git add AGENTS.md CLAUDE.md CONTRIBUTING.md MEMORY.md docs/ logs/_template.md .research-memory.json .gitattributes
+   git add AGENTS.md CLAUDE.md CONTRIBUTING.md MEMORY.md docs/ logs/_template.md .research-memory.json
    git commit -m "notes: 研究の記憶の仕組みを初期設定"
    ```
 7. Tell the user what to fill in next (the `<...>` fields in AGENTS.md, CONTRIBUTING.md and docs/how_to_run.md, docs/research_context.md, docs/datasets.md). They may fill them in together with you, but never fill them with your own guesses; the user confirms the content.
@@ -54,7 +54,7 @@ Goal: bring in the **generic** improvements of the new templates without touchin
    - MEMORY.md edits require approval through the hook, as usual. Never change its contents beyond structural template changes (e.g., a new section heading).
    - If the existing `docs/related_work.md` has old-format entries (sections starting with `### <論文タイトル>`), propose moving each entry into `docs/papers/<citekey>.md`.
 5. **Check other places where rules may live.** Ask the user whether Claude Code's auto memory (open it with `/memory`) holds project rules or preferences that are missing from AGENTS.md / CONTRIBUTING.md; propose copying them into the repository.
-6. **Check `.research-memory.json`**: `watch` matches the layout (step A-4), and `logs/*.md merge=union` is in `.gitattributes`.
+6. **Check `.research-memory.json` and `.gitattributes`**: `watch` matches the layout (step A-4). If `.gitattributes` has a `merge=union` line for `logs/` (added by templates before 0.4.0), propose removing that line (ask first): a union merge can silently drop lines from log blocks, so log conflicts are now resolved by hand (research-log Skill, 2a). If the file becomes empty, propose deleting it.
 7. **Finish.** Regenerate the paper index: `python3 "${CLAUDE_SKILL_DIR}/../literature/scripts/build_index.py" "$(git rev-parse --show-toplevel)"`. Set `"template_version"` to the plugin version. Record one block in today's log with the research-log Skill (種類: コード変更; which template version, what was applied, what was declined). Then show `git diff --stat` and this command, and commit only if the user asks:
    ```bash
    git add AGENTS.md CLAUDE.md CONTRIBUTING.md MEMORY.md docs/ logs/ .research-memory.json .gitattributes
