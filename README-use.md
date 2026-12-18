@@ -36,8 +36,7 @@ your-research-repo/
 ├── logs/
 │   ├── _template.md          # ログの書式見本
 │   └── YYYY-MM-DD.md         # 1日1ファイル。冒頭に目次、イベントごとにブロックを追記
-├── .research-memory.json  # 監視するパス・タイムゾーン・テンプレートの版などの設定
-└── .gitattributes         # logs/*.md の merge=union（ブランチ間でログが衝突しにくくする）
+└── .research-memory.json  # 監視するパス・タイムゾーン・テンプレートの版などの設定
 ```
 
 これらはすべて GitLab で管理するファイルです。
@@ -116,6 +115,22 @@ your-research-repo/
 | `memory_max_chars` | `6000` | セッション開始時に読み込ませる MEMORY.md の最大文字数 |
 | `transcript_retention_days` | `14` | 圧縮直前の会話の控えを残す日数 |
 | `template_version` | （初期設定・アップグレード時に記録） | このリポジトリのファイルがどの版のテンプレートに合わせてあるか。プラグインより古いと、セッション開始時に知らされる |
+
+### 同じ研究リポジトリの clone を2つ並べて使う（`.research-memory.local.json`）
+
+A で計測しながら B で次の実験を実装する、といった使い方のための設定です。セッションは A をルートにして1つだけ立て、B は `--add-dir`（または `/add-dir`）で加えます。
+
+A のルートに `.research-memory.local.json` を作り、B の場所を書きます（相対パスは A から見たパス）。この設定はその手元だけのものなので、Git では管理しません。`.git/info/exclude` に `.research-memory.local.json` の1行を足してください。
+
+```json
+{ "sibling_clones": ["../B"] }
+```
+
+- セッション開始時に、B のパス・ブランチ・当日のログの目次も表示されます。
+- B での作業の記録は B の `logs/` に、A での作業の記録は A の `logs/` に書きます（`research-log` Skill）。
+- MEMORY.md は A だけで更新します。B の MEMORY.md を編集しようとしたときも承認を求めます。
+- hook の基準は、起動したフォルダ（A）に固定されます。Claude が B に移動しても、A の MEMORY.md・logs/ の扱いは変わりません。
+- 同じ日のログを両方のブランチで書くと、マージのときにログが衝突します。手で直すか、Claude に「ログの衝突を直して」と頼みます（両方のブロックを残し、時刻順に並べて目次をそろえる）。
 
 ## 5. うまく動かないとき
 

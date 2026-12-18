@@ -48,6 +48,9 @@
 | Claude Code の worktree と使い捨てのブランチの上で作業し、規則どおりの名前に変える（0.3.7） | 使い捨てのブランチと取り違えやすい。同じフォルダ・同じブランチ方式に変更（0.3.8、2026-11-10） |
 | 運用ルールを auto memory に置く | Git に残らず、ほかのサーバーや人に伝わらない。リポジトリに書く |
 | `scripts/save_run_info.sh`（vitcore-loco）の取り込み | Docker の運用に依存している。汎用化が必要になったら検討 |
+| ログの `merge=union`（0.3.x まで research-init が `.gitattributes` に追加） | 両方のブランチが追記したブロックの末尾が同じだと、共通の行がまとめられ、片方の本文が黙って消える（2026-12-18 に実験で確認）。時刻順にもならない。0.4.0 で廃止し、衝突は手で解消する（ユーザーの決定） |
+| 2つの clone の運用で、ログを clone ごとに別ファイルにする | ユーザーが「絶対になし」（2026-12-18）。同じ日のファイルを両方で書き、マージで両方残す |
+| ログ専用のマージドライバ・目次を作り直す補助スクリプト | 衝突は手で直せる（ユーザー、2026-12-18）。手順は research-log Skill の 2a。面倒になったら再検討 |
 
 ## 4. 版の履歴
 
@@ -66,6 +69,7 @@
 | 0.3.7 | c9f4506 | worktree の運用（AGENTS.md の表に1行、CONTRIBUTING.md に「Claude Code の作業場所」の節） |
 | 0.3.8 | 7f4f9b7 | Claude Code の作業場所を同じフォルダ・同じブランチ方式に変更（worktree 方式を廃止） |
 | 0.3.9 | （PR） | vitcore-loco からの逆輸入（第3弾）: CLAUDE.md の Compact instructions、AGENTS.md のルール5つ、CONTRIBUTING.md の種別とスコープ、experiments.md の「各ブランチの概要」、decisions.md・how_to_run.md の補足、research-init の `watch` の助言 |
+| 0.4.0 | （PR） | 同じ研究リポジトリの clone を2つ並べる運用（A をルートに1セッション、B は `--add-dir`）への対応: `.research-memory.local.json` の `sibling_clones` で B のブランチと当日のログの目次を表示、B の MEMORY.md も承認制、hook の基準を `CLAUDE_PROJECT_DIR` 優先に、research-log Skill に「B の記録は B の logs/」と「ログの衝突の直し方」。ログの `merge=union` を廃止（アップグレード時に外すよう提案） |
 
 ## 5. 未解決・未検証
 
@@ -75,6 +79,7 @@
 - PostToolUse の印の、実際のセッションでの挙動。
 - （2026-11-01 16:05 時点）vitcore-loco は 0.3.6 まで取り込み済みで、`chore/002_update-research-memory` は master にマージ済み（ユーザーの連絡）。マージ後の experiments.md の 002 の更新は、次のブランチ exp/003 の最初の作業（vitcore-loco 側の MEMORY.md に記載済み）。
 - （2026-12-16）vitcore-loco の AGENTS.md から、テンプレートの「同意せず指摘する」ルール、冒頭の「黙って合わせず」、§6 の experiments.md のチェックが消えている。次のアップグレードで戻すことをユーザーに提案済み。vitcore-loco は template_version 0.3.6。
+- 0.4.0 の2つの clone の運用（`sibling_clones`）は実際のセッションで未確認。特に、hook に `CLAUDE_PROJECT_DIR` が渡ること（公式ドキュメントでは渡る）と、Claude が B のログに正しく書き分けるか。vitcore-loco の `.gitattributes` に `merge=union` の行が残っていれば、次のアップグレードで外す。
 - `guard_memory.py` は `git pull` / `git switch` / `git cherry-pick` による MEMORY.md の変更を検出しない（レビューで指摘。実害は小さいので保留）。
 
 ## 6. やりたいこと（ユーザーが言えば着手。勝手には始めない）

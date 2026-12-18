@@ -54,25 +54,58 @@ def find_root(data):
     MEMORY.md と logs/ の両方があるディレクトリだけを研究プロジェクトとみなす。
     これにより、プラグインが有効でも無関係なリポジトリでは何もしない。
     """
-    cwd = data.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
-    top = run_git(["rev-parse", "--show-toplevel"], cwd)
-    root = top.strip() if top else cwd
-    if os.path.isfile(os.path.join(root, "MEMORY.md")) and os.path.isdir(
-        os.path.join(root, "logs")
-    ):
-        return root
-    return None
+    # 起動時のプロジェクトのフォルダを優先する。Claude が追加ディレクトリ（別の clone）に
+    # cd しても、記憶の基準（MEMORY.md・logs/・状態）が途中で切り替わらないようにするため
+    cwd = os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or os.getcwd()
+    root = git_toplevel(cwd)
+    return root if is_research_root(root) else None
+
+
+def git_toplevel(path):
+    top = run_git(["rev-parse", "--show-toplevel"], path)
+    return top.strip() if top else path
+
+
+def is_research_root(path):
+    """MEMORY.md と logs/ の両方があるディレクトリか。"""
+    return bool(path) and os.path.isfile(os.path.join(path, "MEMORY.md")) and os.path.isdir(
+        os.path.join(path, "logs")
+    )
+
+
+def sibling_roots(root, cfg):
+    """設定 sibling_clones に書かれた、同じ研究の別の clone のルート（研究リポジトリのものだけ）。
+
+    相対パスは root から見たパス。存在しないもの・研究リポジトリでないもの・root 自身は除く。
+    """
+    out = []
+    seen = {os.path.realpath(root)}
+    for p in cfg.get("sibling_clones") or []:
+        if not isinstance(p, str) or not p.strip():
+            continue
+        path = os.path.normpath(os.path.join(root, os.path.expanduser(p.strip())))
+        if not os.path.isdir(path):
+            continue
+        top = git_toplevel(path)
+        real = os.path.realpath(top)
+        if real in seen or not is_research_root(top):
+            continue
+        seen.add(real)
+        out.append(top)
+    return out
 
 
 def load_config(root):
     cfg = dict(DEFAULT_CONFIG)
-    path = os.path.join(root, ".research-memory.json")
-    if os.path.isfile(path):
-        try:
-            with open(path, encoding="utf-8") as f:
-                cfg.update(json.load(f))
-        except Exception:
-            pass
+    # .research-memory.local.json は手元だけの設定（Git で管理しない。例: sibling_clones）
+    for name in (".research-memory.json", ".research-memory.local.json"):
+        path = os.path.join(root, name)
+        if os.path.isfile(path):
+            try:
+                with open(path, encoding="utf-8") as f:
+                    cfg.update(json.load(f))
+            except Exception:
+                pass
     return cfg
 
 
