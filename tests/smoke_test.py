@@ -54,12 +54,6 @@ def make_repo(base, name="repo"):
     return repo
 
 
-def date_today(repo):
-    sys.path.insert(0, SCRIPTS)
-    from common import load_config, now
-    return now(load_config(repo)).strftime("%Y-%m-%d")
-
-
 def main():
     # 0. 版の整合
     with open(os.path.join(PLUGIN, ".claude-plugin", "plugin.json")) as f:
@@ -126,28 +120,12 @@ def main():
                                              "tool_input": {"command": "echo x >> MEMORY.md"}})
         check("PreToolUse: Bash での MEMORY.md への書き込みも承認を求める", '"ask"' in out, out)
 
-        # 4b. 同じ研究の別の clone（sibling_clones）
-        sib = make_repo(base, "sib")
-        git(sib, "switch", "-qc", "exp/002_b")
-        sib_log = os.path.join(sib, "logs", f"{date_today(repo)}.md")
-        with open(sib_log, "w", encoding="utf-8") as f:
-            f.write("# ログ\n\n## 目次\n\n---\n\n## 12:00 B の実装\n")
-        _, out, _ = hook("session_start.py", {"cwd": repo, "source": "startup"})
-        check("SessionStart: sibling_clones がなければ別の clone を出さない", "Sibling clones" not in out)
-        with open(os.path.join(repo, ".research-memory.local.json"), "w") as f:
-            json.dump({"sibling_clones": ["../sib", "../missing"]}, f)
-        _, out, _ = hook("session_start.py", {"cwd": repo, "source": "startup"})
-        check("SessionStart: 別の clone のブランチと当日のログの目次を出す",
-              "Sibling clones" in out and "exp/002_b" in out and "## 12:00 B の実装" in out, out[-800:])
-        _, out, _ = hook("guard_memory.py", {"cwd": repo, "tool_name": "Write",
-                                             "tool_input": {"file_path": os.path.join(sib, "MEMORY.md")}})
-        check("PreToolUse: 別の clone の MEMORY.md の編集も承認を求める", '"ask"' in out, out)
-        _, out, _ = hook("guard_memory.py", {"cwd": repo, "tool_name": "Write",
-                                             "tool_input": {"file_path": os.path.join(base, "MEMORY.md")}})
-        check("PreToolUse: 研究リポジトリでない場所の MEMORY.md は素通り", out.strip() == "", out)
-        _, out, _ = hook("session_start.py", {"cwd": sib, "source": "startup"}, env={"CLAUDE_PROJECT_DIR": repo})
-        check("hook の基準: cwd が別の clone でも CLAUDE_PROJECT_DIR を優先する",
-              "Sibling clones" in out and f"project root is {repo}" in out, out[-800:])
+        # 4b. hook の基準は CLAUDE_PROJECT_DIR を優先する（cd しても切り替わらない）
+        other = make_repo(base, "other_repo")
+        _, out, _ = hook("guard_memory.py", {"cwd": other, "tool_name": "Edit",
+                                             "tool_input": {"file_path": os.path.join(repo, "MEMORY.md")}},
+                         env={"CLAUDE_PROJECT_DIR": repo})
+        check("hook の基準: cwd が別のリポジトリでも CLAUDE_PROJECT_DIR を優先する", '"ask"' in out, out)
 
         # 5. PreCompact（会話の控え）
         tr = os.path.join(base, "transcript.jsonl")

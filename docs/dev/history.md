@@ -69,7 +69,7 @@
 | 0.3.7 | c9f4506 | worktree の運用（AGENTS.md の表に1行、CONTRIBUTING.md に「Claude Code の作業場所」の節） |
 | 0.3.8 | 7f4f9b7 | Claude Code の作業場所を同じフォルダ・同じブランチ方式に変更（worktree 方式を廃止） |
 | 0.3.9 | （PR） | vitcore-loco からの逆輸入（第3弾）: CLAUDE.md の Compact instructions、AGENTS.md のルール5つ、CONTRIBUTING.md の種別とスコープ、experiments.md の「各ブランチの概要」、decisions.md・how_to_run.md の補足、research-init の `watch` の助言 |
-| 0.4.0 | （PR） | 同じ研究リポジトリの clone を2つ並べる運用（A をルートに1セッション、B は `--add-dir`）への対応: `.research-memory.local.json` の `sibling_clones` で B のブランチと当日のログの目次を表示、B の MEMORY.md も承認制、hook の基準を `CLAUDE_PROJECT_DIR` 優先に、research-log Skill に「B の記録は B の logs/」と「ログの衝突の直し方」。ログの `merge=union` を廃止（アップグレード時に外すよう提案） |
+| 0.4.0 | （PR） | ログの `merge=union` を廃止（アップグレード時に外すよう提案）し、research-log Skill にログの衝突の直し方（2a）。hook の基準を `CLAUDE_PROJECT_DIR` 優先に（追加ディレクトリやサブフォルダに cd しても基準が変わらない）。2つの clone の運用は別プラグイン multi-clone に分けた |
 
 ## 5. 未解決・未検証
 
@@ -79,7 +79,7 @@
 - PostToolUse の印の、実際のセッションでの挙動。
 - （2026-11-01 16:05 時点）vitcore-loco は 0.3.6 まで取り込み済みで、`chore/002_update-research-memory` は master にマージ済み（ユーザーの連絡）。マージ後の experiments.md の 002 の更新は、次のブランチ exp/003 の最初の作業（vitcore-loco 側の MEMORY.md に記載済み）。
 - （2026-12-16）vitcore-loco の AGENTS.md から、テンプレートの「同意せず指摘する」ルール、冒頭の「黙って合わせず」、§6 の experiments.md のチェックが消えている。次のアップグレードで戻すことをユーザーに提案済み。vitcore-loco は template_version 0.3.6。
-- 0.4.0 の2つの clone の運用（`sibling_clones`）は実際のセッションで未確認。特に、hook に `CLAUDE_PROJECT_DIR` が渡ること（公式ドキュメントでは渡る）と、Claude が B のログに正しく書き分けるか。vitcore-loco の `.gitattributes` に `merge=union` の行が残っていれば、次のアップグレードで外す。
+- vitcore-loco の `.gitattributes` に `merge=union` の行が残っていれば、次のアップグレードで外す（0.4.0）。2つの clone の運用（multi-clone）の未検証事項は `plugins/multi-clone/` 側に書く。
 - `guard_memory.py` は `git pull` / `git switch` / `git cherry-pick` による MEMORY.md の変更を検出しない（レビューで指摘。実害は小さいので保留）。
 
 ## 6. やりたいこと（ユーザーが言えば着手。勝手には始めない）

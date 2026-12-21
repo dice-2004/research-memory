@@ -31,7 +31,6 @@ Do not record general programming questions, fixes that do not affect the resear
 - After appending a block, **add one line to the 目次 at the top**: `- [HH:MM 短い要約](#hhmm-短い要約)`
 - Block heading: `## HH:MM 短い要約` (time in the same time zone as the file name).
 - **Following up on earlier blocks.** Because blocks are never rewritten, when an earlier 「次にやること・申し送り」 is done or withdrawn, an earlier （未決定） item is decided, or an earlier block turns out to be wrong, say so in the new block and name the earlier one by date and time (e.g., 「2026-10-20 17:02 の申し送りは取り下げ」「2026-10-29 10:15 の案は採らない」「2026-10-20 17:02 の記録では 01・03 だけと書いたが、02 も同じだった」).
-- **Sibling clones.** If the session-start output lists sibling clones (other clones of the same research repository, set in `sibling_clones` of `.research-memory.local.json`), record events about work done in a sibling clone in **that clone's** `logs/YYYY-MM-DD.md` (absolute path, same date, same format and 目次 rule), and events about this project's clone in this project's `logs/`. Confirm the path before writing. MEMORY.md is updated only in this project's root, never in a sibling clone.
 - A proposal waiting for the user's answer is recorded with 種類 「意思決定（未決定）」 and 決めた人 「（未決定。ユーザーの返事待ち）」; the answer gets its own block that names the proposal.
 
 ## 2a. Resolving a merge conflict in a log
