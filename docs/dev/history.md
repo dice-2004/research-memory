@@ -52,6 +52,8 @@
 | 2つの clone の運用で、ログを clone ごとに別ファイルにする | ユーザーが「絶対になし」（2026-12-18）。同じ日のファイルを両方で書き、マージで両方残す |
 | ログ専用のマージドライバ・目次を作り直す補助スクリプト | 衝突は手で直せる（ユーザー、2026-12-18）。手順は research-log Skill の 2a。面倒になったら再検討 |
 
+- （2026-12-21）複数 clone の運用は research-memory の拡張だが別プラグイン（multi-clone）にする（ユーザーの方針）。research-memory を使わない人も単独で使える。research-memory はできるだけ変えない（残したのは merge=union の廃止と CLAUDE_PROJECT_DIR 優先だけ）。計測中の clone は、ファイル編集は止め、Bash は確認（ユーザーの決定）。
+
 ## 4. 版の履歴
 
 | 版 | コミット | 内容 |
@@ -70,6 +72,7 @@
 | 0.3.8 | 7f4f9b7 | Claude Code の作業場所を同じフォルダ・同じブランチ方式に変更（worktree 方式を廃止） |
 | 0.3.9 | （PR） | vitcore-loco からの逆輸入（第3弾）: CLAUDE.md の Compact instructions、AGENTS.md のルール5つ、CONTRIBUTING.md の種別とスコープ、experiments.md の「各ブランチの概要」、decisions.md・how_to_run.md の補足、research-init の `watch` の助言 |
 | 0.4.0 | （PR） | ログの `merge=union` を廃止（アップグレード時に外すよう提案）し、research-log Skill にログの衝突の直し方（2a）。hook の基準を `CLAUDE_PROJECT_DIR` 優先に（追加ディレクトリやサブフォルダに cd しても基準が変わらない）。2つの clone の運用は別プラグイン multi-clone に分けた |
+| multi-clone 0.1.0 | （PR） | 新設。clone を複数並べて1セッションで使う: 起動時の表示、計測中の clone の保護（ファイル編集は deny、Bash は ask）、計測中のほかの clone の重い処理は ask、branch-number、clone-init（規則の書き換え案、承認制）、measure。research-memory と一緒ならサブのログ目次・MEMORY.md の承認・archive タグ |
 
 ## 5. 未解決・未検証
 
