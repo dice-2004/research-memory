@@ -79,6 +79,57 @@ def main():
         _, out, _ = hook("session_start.py", {"cwd": repo, "source": "startup"})
         check("SessionStart: 版が記録されていなければ通知する", "template version not recorded" in out)
 
+        # 1b. docs/feedback.md の「様子見」の行
+        fb_head = "under observation (docs/feedback.md"
+        check("SessionStart: テンプレートのままの feedback.md では何も渡さない", fb_head not in out, out[:800])
+        fb = os.path.join(repo, "docs", "feedback.md")
+        with open(fb, encoding="utf-8") as f:
+            fb_orig = f.read()
+        table = fb_orig[: fb_orig.index("| <YYYY-MM-DD>")]
+        pre = "| 状態 | 意味 |\n|---|---|\n| 様子見 | 前の表の行 |\n\n"
+        with open(fb, "w", encoding="utf-8") as f:
+            f.write(pre + table
+                    + "| 2026-12-01 | 結論から書く `a\\|b` | （未確認） | 最初の行に結論 | 様子見 | — |\n"
+                    + "| 2026-12-02 | 見積もりで実行しない | 時間がかかる | 推測で答える | ルール化済み（AGENTS.md §4） | — |\n"
+                    + "| 2026-12-03 | 表は使わない | （未確認） | 箇条書き | 取り下げ | — |\n"
+                    + "| 2026-12-04 | 飾り付きの状態 | （未確認） | 対応 | `様子見` | — |\n"
+                    + "| 2026-12-05 | grep x | head の形を使う | （未確認） | 対応 | **様子見（ルール化は見送り 2026-12-06）** | — |\n"
+                    + "| 2026-12-07 | 長い行" + "い" * 400 + "末尾 | （未確認） | 対応 | 様子見 | — |\n"
+                    + "\n## メモ\n\n| 日付 | 状態 |\n|---|---|\n| 2026-12-08 | 様子見 後ろの表の行 |\n")
+        _, out, _ = hook("session_start.py", {"cwd": repo, "source": "startup"})
+        check("SessionStart: feedback.md の「様子見」の行を渡す",
+              fb_head in out and "結論から書く `a\\|b`" in out and "| 日付 |" in out, out[-2000:])
+        check("SessionStart: 「ルール化済み」「取り下げ」の行は渡さない",
+              "見積もりで実行しない" not in out and "表は使わない" not in out, out[-2000:])
+        check("SessionStart: 状態の欄の飾り（` や **）と、\\| にしていない | があっても拾う",
+              "飾り付きの状態" in out and "grep x | head" in out, out[-2000:])
+        check("SessionStart: 一覧より前の表・後ろの表の行は拾わない",
+              "前の表の行" not in out and "後ろの表の行" not in out, out[-2000:])
+        check("SessionStart: 長い行は切り詰める", "長い行" in out and "末尾" not in out, out[-2000:])
+        with open(fb, "w", encoding="utf-8") as f:
+            f.write(table + "".join(
+                f"| 2026-12-{i:02d} | 指摘その{i:02d}{'あ' * 60} | （未確認） | 対応{i:02d} | 様子見 | — |\n"
+                for i in range(1, 21)))
+        _, out, _ = hook("session_start.py", {"cwd": repo, "source": "startup"})
+        check("SessionStart: 「様子見」が多いと新しい行を優先し、見直しを促す",
+              "指摘その20" in out and "指摘その01" not in out and "not shown" in out
+              and "There are 20 様子見 rows" in out, out[-2500:])
+        mem = os.path.join(repo, "MEMORY.md")
+        with open(mem, encoding="utf-8") as f:
+            mem_orig = f.read()
+        with open(mem, "w", encoding="utf-8") as f:
+            f.write(mem_orig + "\n" + "う" * (5900 - len(mem_orig)) + "\n")
+        _, out, _ = hook("session_start.py", {"cwd": repo, "source": "compact"})
+        check("SessionStart: MEMORY.md が長くても、「様子見」の行で末尾（圧縮後の案内）を押し出さない",
+              "The context was compacted" in out and "様子見" in out and "Output truncated" not in out
+              and "There are 20" not in out, f"{len(out)} chars\n{out[-800:]}")
+        with open(mem, "w", encoding="utf-8") as f:
+            f.write(mem_orig)
+        os.remove(fb)
+        rc, out, err = hook("session_start.py", {"cwd": repo, "source": "startup"})
+        check("SessionStart: feedback.md がなくても動く", rc == 0 and fb_head not in out, err)
+        git(repo, "checkout", "-q", "docs/feedback.md")
+
         # 2. PostToolUse（エージェントの編集の記録）と git status の印
         with open(os.path.join(repo, "src", "a.py"), "a") as f:
             f.write("agent\n")

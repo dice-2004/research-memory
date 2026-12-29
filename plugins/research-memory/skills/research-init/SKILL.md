@@ -18,7 +18,7 @@ Templates live in `${CLAUDE_SKILL_DIR}/templates/`. The plugin version is `versi
 | `CLAUDE.md` | `CLAUDE.md` (loads AGENTS.md via `@AGENTS.md`, plus 「Compact instructions」 for what a compaction summary must keep) |
 | `MEMORY.md` | `MEMORY.md` |
 | `CONTRIBUTING.md` | `CONTRIBUTING.md` (branch naming and tags) |
-| Everything under `docs/` (`research_context.md`, `datasets.md`, `related_work.md`, `references.bib`, `how_to_run.md`, `experiments.md`, `results.md`, `decisions.md`, `papers/_template.md`, `papers/README.md` (index), `literature/*.md`) | `docs/` (same layout) |
+| Everything under `docs/` (`research_context.md`, `datasets.md`, `related_work.md`, `references.bib`, `how_to_run.md`, `experiments.md`, `results.md`, `decisions.md`, `feedback.md`, `papers/_template.md`, `papers/README.md` (index), `literature/*.md`) | `docs/` (same layout) |
 | `logs/_template.md` | `logs/_template.md` |
 | `research-memory.json` | `.research-memory.json` |
 
@@ -56,7 +56,7 @@ Goal: bring in the **generic** improvements of the new templates without touchin
    - MEMORY.md edits require approval through the hook, as usual. Never change its contents beyond structural template changes (e.g., a new section heading).
    - Lines that the project removed from a template rule (`-` lines in 研究側の変更 of a rule file) may be deliberate or accidental. List them and ask whether to restore each; do not restore silently.
    - If the existing `docs/related_work.md` has old-format entries (sections starting with `### <論文タイトル>`), propose moving each entry into `docs/papers/<citekey>.md`.
-5. **Check other places where rules may live.** The output's `.claude/` and auto memory sections show project rules or preferences that live outside the repository files; propose copying the generic ones into AGENTS.md / CONTRIBUTING.md. If no auto memory was found, ask the user whether it holds any (open it with `/memory`).
+5. **Check other places where rules may live.** The output's `.claude/` and auto memory sections show project rules or preferences that live outside the repository files; propose copying the generic ones into AGENTS.md / CONTRIBUTING.md (preferences that are not settled rules yet go to `docs/feedback.md` as 様子見 rows; research-log Skill, section 6). If no auto memory was found, ask the user whether it holds any (open it with `/memory`).
 6. **Check `.research-memory.json` and `.gitattributes`**: `watch` matches the layout (step A-4). If `.gitattributes` has a `merge=union` line for `logs/` (added by templates before 0.4.0), propose removing that line (ask first): a union merge can silently drop lines from log blocks, so log conflicts are now resolved by hand (research-log Skill, 2a). If the file becomes empty, propose deleting it.
 7. **Finish.** Regenerate the paper index: `python3 "${CLAUDE_SKILL_DIR}/../literature/scripts/build_index.py" "$(git rev-parse --show-toplevel)"`. Set `"template_version"` to the plugin version. Record one block in today's log with the research-log Skill (種類: コード変更; which template version, what was applied, what was declined). Then show `git diff --stat` and this command, and commit only if the user asks:
    ```bash
