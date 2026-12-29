@@ -22,7 +22,7 @@ plugins/research-memory/
     common.py session_start.py stop_check.py pre_compact.py guard_memory.py record_edit.py
   skills/
     research-init/   初期設定とアップグレード（templates/ が研究リポジトリに配るファイル、scripts/template_diff.py がテンプレートとの差分を出す）
-    research-log/    logs/YYYY-MM-DD.md への記録と MEMORY.md の更新
+    research-log/    logs/YYYY-MM-DD.md への記録と MEMORY.md の更新、docs/feedback.md（ユーザーの指摘・好み）への記録
     meeting-note/    ミーティング・ゼミの記録
     experiment/      実験の計画・実行・報告
     lit-check/       最新情報の単発確認
@@ -87,6 +87,7 @@ docs/dev/history.md                        開発の経緯・決定・却下・�
 
 ## 現状（最終確認: 2026-12-29）
 
+- 0.4.1（ユーザーの指摘・好みの記録 `docs/feedback.md`）を下書き PR で作成中（2026-12-29）。0.4.0（PR 2）の上に積んでいる。
 - 版: 0.4.0（ログの merge=union の廃止、hook の基準を CLAUDE_PROJECT_DIR 優先に、テンプレートとの差分を出す template_diff.py。2026-12-21〜29、PR 2 でマージ待ち）。0.3.9 は vitcore-loco からの逆輸入の第3弾（タグ v0.3.7〜v0.4.0 は未付与の可能性あり。0.3.8 で Claude Code の作業場所を「ユーザーと同じフォルダ・同じブランチ」に変更し、worktree 方式は廃止）。タグ v0.3.0〜v0.3.6 はユーザーがサーバーで付けて GitHub に push 済み（clone したら `git fetch --tags` で取れる）。
 - Europa の `~/research-memory-marketplace` はこのリポジトリの clone。プラグインはこのフォルダから直接読み込まれる（`/reload-plugins` の表示で確認済み）。アップグレード時のタグを使った差分も、Europa で動いた（v0.3.1→v0.3.4）。
 - vitcore-loco は template_version 0.3.6（2026-12-16 時点、exp/011 の作業中）。`chore/002_update-research-memory` は MR で master にマージ済み（2026-11-01 16:05 にユーザーから完了の連絡）。マージ後の `docs/experiments.md` の 002 の状態の更新は、vitcore-loco の次のブランチ exp/003 の最初の作業（vitcore-loco の MEMORY.md に記載済み）。
@@ -99,4 +100,5 @@ docs/dev/history.md                        開発の経緯・決定・却下・�
 - `fetch_bibtex.py` の実ネットワークでの取得（研究サーバーから doi.org / arxiv.org）。
 - Claude Code の auto mode や Projects の「Work locally」スレッドで、PreToolUse の承認（MEMORY.md）が確認を出すか。
 - PostToolUse（record_edit.py）の印が、実際のセッションで期待どおりに付くか。
+- Stop の AI 判定の (f)（ユーザーの指摘・好みが `docs/feedback.md` に未記録）が、応答の文面だけで拾えるか（0.4.1）。
 - multi-clone 全体（実際のセッションでは未確認）。特に、`--add-dir` で加えた B への編集・コマンドで A の hook が呼ばれること（公式ドキュメントの「matcher はツール名で判定」「cwd は Claude の cd に追従、CLAUDE_PROJECT_DIR は起動フォルダのまま」からの推測）。

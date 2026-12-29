@@ -22,6 +22,11 @@ from common import (  # noqa: E402
 )
 
 MAX_TOTAL = 9000  # hook 出力の上限(10,000字)より少し小さく
+FEEDBACK_REL = "docs/feedback.md"
+FEEDBACK_MAX_CHARS = 1500  # 「様子見」の行に使う文字数の上限
+FEEDBACK_FIXED_CHARS = 900  # 「様子見」の節の説明文・見出しの行・省略と見直しの案内に取っておく文字数
+FEEDBACK_ROW_CHARS = 300  # 1行あたりの上限
+FEEDBACK_REVIEW_AT = 15  # 「様子見」がこれ以上あれば見直しを提案させる
 
 
 def toc_of(path, limit=40):
@@ -32,6 +37,83 @@ def toc_of(path, limit=40):
         return heads[-limit:]
     except Exception:
         return []
+
+
+def split_row(line):
+    """Markdown の表の行をセルに分ける（`\\|` はセルの区切りとみなさない）。"""
+    return [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+
+
+def is_pending(cell):
+    """状態の欄が「様子見」か。`様子見`・**様子見**・「様子見」のような飾りは外して比べる。"""
+    return cell.strip("`*_「」 ").startswith("様子見")
+
+
+def pending_feedback(root):
+    """docs/feedback.md の一覧の表から、状態が「様子見」の行を返す。
+
+    一覧の表 = 見出しに「日付」と「状態」の列がある最初の表（後ろの表は見ない）。
+    戻り値は (見出しの行, [行, ...])。ファイルや一覧の表がなければ (None, [])。
+    テンプレートの例の行（状態が `<...>`）は「様子見」で始まらないので含まれない。
+    欄の中に `\\|` にしていない `|` があって列の数が見出しと違う行は、状態の列を末尾から数える
+    （最後の「ログ」の列はリンクなので `|` を含まない想定）。
+    """
+    try:
+        with open(os.path.join(root, FEEDBACK_REL), encoding="utf-8") as f:
+            lines = f.read().splitlines()
+    except Exception:
+        return None, []
+    header, col, width, rows = None, None, 0, []
+    for line in lines:
+        s = line.strip()
+        if not s.startswith("|"):
+            if col is not None:
+                break  # 一覧の表が終わった
+            continue
+        cells = split_row(s)
+        if col is None:
+            if "状態" in cells and "日付" in cells:
+                header, col, width = s, cells.index("状態"), len(cells)
+            continue
+        i = col if len(cells) == width else col - width
+        if -len(cells) <= i < len(cells) and is_pending(cells[i]):
+            rows.append(s)
+    return header, rows
+
+
+def feedback_section(root, budget, source):
+    """「様子見」の行を新しい（表の下の）ものから budget 文字まで選び、表の順に並べて返す。なければ []。"""
+    header, rows = pending_feedback(root)
+    if not rows:
+        return []
+    if budget <= 0:  # ほかの部分で出力の上限に近い: 件数だけ伝える
+        return [f"\n## {len(rows)} 様子見 row(s) in {FEEDBACK_REL} (the user's corrections and preferences) "
+                "were not shown because the output is too long. Read the file before starting work."]
+    picked, used = [], 0
+    for r in reversed(rows):
+        r = r if len(r) <= FEEDBACK_ROW_CHARS else r[:FEEDBACK_ROW_CHARS] + " …"
+        if used + len(r) + 1 > budget:
+            break
+        picked.append(r)
+        used += len(r) + 1
+    picked.reverse()
+    out = [
+        f"\n## The user's corrections and preferences under observation ({FEEDBACK_REL}, 状態: 様子見)",
+        "Follow these in this session; the user's current request takes precedence, and if a row conflicts with it, "
+        "ask whether to update the row. If one comes up again, or the user says it applies from now on, follow "
+        "section 6 of the research-log Skill (append the date; propose moving it into AGENTS.md or the matching file).",
+    ]
+    if picked:
+        out += [header, *picked]
+    omitted = len(rows) - len(picked)
+    if omitted:
+        out.append(f"... {omitted} earlier 様子見 row(s) not shown: read {FEEDBACK_REL}.")
+    if len(rows) >= FEEDBACK_REVIEW_AT and source != "compact":
+        out.append(
+            f"There are {len(rows)} 様子見 rows. Offer the user once, in Japanese, to review them "
+            "(promote each to a rule or withdraw it)."
+        )
+    return out
 
 
 def plugin_version():
@@ -147,6 +229,10 @@ def main():
     else:
         out.append(memory)
 
+    # 1b. ユーザーの指摘・好み（docs/feedback.md の「様子見」の行だけ）。
+    # ほかの部分を押し出さないよう、全部を組み立てた後に残りの文字数で入れる（下の 6.）
+    feedback_at = len(out)
+
     # 2. 当日（なければ直近）のログの目次
     today_abs = os.path.join(root, today_rel)
     if os.path.isfile(today_abs):
@@ -206,6 +292,10 @@ def main():
             "and are not yet in the log, read the saved transcript as needed and record them with the research-log Skill."
         )
         out.append(msg)
+
+    # 6. 指摘・好み: 出力の上限から、ほかの部分と説明文の分を引いた残りで行を選ぶ
+    room = MAX_TOTAL - len("\n".join(out)) - FEEDBACK_FIXED_CHARS
+    out[feedback_at:feedback_at] = feedback_section(root, min(FEEDBACK_MAX_CHARS, room), data.get("source"))
 
     text = "\n".join(out)
     if len(text) > MAX_TOTAL:

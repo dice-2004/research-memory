@@ -1,6 +1,6 @@
 ---
 name: research-log
-description: 研究上のイベント（意思決定・実験の実施や結果・考察・データや評価方法の変更・研究に影響するコード変更・ユーザーのコード変更の意図確認・関連研究の重要な知見）が起きたとき、logs/YYYY-MM-DD.md にブロックを追記し、必要なら MEMORY.md を更新する手順。Stop hook から記録を求められたときも使う。
+description: 研究上のイベント（意思決定・実験の実施や結果・考察・データや評価方法の変更・研究に影響するコード変更・ユーザーのコード変更の意図確認・関連研究の重要な知見）が起きたとき、logs/YYYY-MM-DD.md にブロックを追記し、必要なら MEMORY.md を更新する手順。ユーザーに作業のしかたを指摘・訂正されたときや好みを言われたときに docs/feedback.md へ記録する手順も含む。Stop hook から記録を求められたときも使う。
 ---
 
 # Recording the research log
@@ -22,6 +22,8 @@ Record when any of the following happens. If only part of the conversation quali
 - Research information that the next session needs
 
 Do not record general programming questions, fixes that do not affect the research, or small talk. **When in doubt, record.**
+
+A correction or preference about how you work goes to `docs/feedback.md` (section 6); it needs a log block only if it also changed a research decision.
 
 ## 2. Log file
 
@@ -73,7 +75,7 @@ Rules:
 - Never write secrets (passwords, API keys), personal information, or raw data contents (lab members can see the repository).
 - Always write numbers together with the experiment ID.
 - Record only what has happened. Something the user plans (a merge, a push, a meeting) is written as 予定, not as done; when MEMORY.md or docs/ are written ahead of time on the user's instruction, say so and correct them once the real state is known.
-- When the user states a standing preference or rule (e.g., "don't run anything when I ask for an estimate"), also propose adding it to AGENTS.md; a rule that exists only in a log is easily lost.
+- When the user states a standing preference or rule (e.g., "don't run anything when I ask for an estimate"), follow section 6: record it in `docs/feedback.md` and propose adding it to AGENTS.md. A rule that exists only in a log is easily lost.
 
 ## 4. Updating MEMORY.md
 
@@ -96,3 +98,24 @@ git commit -m "notes: <短い要約>"
 
 - Do not push (the user does).
 - Never use `git add -A` or `git add .`, so the user's uncommitted code changes are not swept in.
+
+## 6. Recording corrections and preferences (docs/feedback.md)
+
+`docs/feedback.md` keeps the user's corrections and preferences that should change how you work next time, one table row each, so the reason for a correction is not lost. Rows whose 状態 is 様子見 are given to you at session start: follow them, but the user's current request takes precedence (if a row conflicts with it, ask whether to update the row).
+
+- **Record** when the user corrects your work or approach, points out something you missed or got wrong, or states a preference about how you should work (format, wording, order of steps, what to check first), and it implies doing something differently next time.
+- **Do not record here**: research decisions themselves (log blocks), problems with the run environment or commands (add 症状・原因・直し方 to 「注意」 in `docs/how_to_run.md`), instructions only for the current task, or praise.
+- **New row**, appended at the bottom of the table:
+  - 日付: today.
+  - 指摘・好み: close to the user's own words.
+  - 理由: only the reason the user gave; otherwise （未確認）. Never invent one.
+  - 次からどうするか: a concrete action.
+  - 状態: 様子見, as plain text (no backticks, bold, or brackets; the session-start hook reads this cell).
+  - ログ: a relative link to the log block if the context was recorded there, e.g. `[2026-12-29 14:05](../logs/2026-12-29.md#1405-短い要約)`; otherwise —.
+  - Write a `|` inside a cell as `\|`. Tell the user in one line what you added.
+- **Same point again**: do not add a row; append the date to that row's 日付. If that row is ルール化済み, also tell the user the rule was not followed, and suggest rewording or moving it if it keeps happening. If it is 取り下げ, set it back to 様子見.
+- **Promote to a rule** when a 様子見 row has two or more dates, or the user says it applies from now on (「今後も」「毎回」「常に」): propose the exact line and where it goes, `AGENTS.md` for a rule or the matching file in `CONTRIBUTING.md`/`docs/` for a procedure. Add it only after the user approves, then set 状態 to ルール化済み（<移した先>）. If the user declines, set 状態 to 様子見（ルール化は見送り YYYY-MM-DD） and do not propose it again unless the user brings it up.
+- If the user withdraws a point or it no longer applies, set 状態 to 取り下げ. Never delete rows.
+- When there are many 様子見 rows (about 15 or more), propose reviewing them: promote or withdraw each.
+- If `docs/feedback.md` does not exist, create it from `${CLAUDE_SKILL_DIR}/../research-init/templates/docs/feedback.md`.
+- Never write secrets or personal information.
