@@ -36,8 +36,7 @@ your-research-repo/
 ├── logs/
 │   ├── _template.md          # ログの書式見本
 │   └── YYYY-MM-DD.md         # 1日1ファイル。冒頭に目次、イベントごとにブロックを追記
-├── .research-memory.json  # 監視するパス・タイムゾーン・テンプレートの版などの設定
-└── .gitattributes         # logs/*.md の merge=union（ブランチ間でログが衝突しにくくする）
+└── .research-memory.json  # 監視するパス・タイムゾーン・テンプレートの版などの設定
 ```
 
 これらはすべて GitLab で管理するファイルです。

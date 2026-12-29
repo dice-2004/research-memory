@@ -34,6 +34,7 @@
 | Claude Code（remote-control を含む）はユーザーと**同じフォルダ・同じブランチ**で作業する（remote-control は `--spawn same-dir`）。Claude の作業中はユーザーは編集・ブランチ切り替えをしない。誤って作られた worktree と使い捨てのブランチだけは削除してよい | vitcore-loco で決めた運用（2026-11-10）をユーザーが逆輸入。0.3.7 の worktree 方式を置き換え | 0.3.8 |
 | vitcore-loco の 0.3.6 以降の変更から汎用の部分を逆輸入（圧縮時の要約の指示、本文を読む、テストの結果で決める主体と明記、都合の悪い結果、区切りのまとめ、相対リンクの決まり、`thesis`/`paper`、各ブランチの概要 など）。研究固有の部分（Docker・個人ノート・Obsidian の運用）は外した | 研究側の差分をユーザーが貼り、Claude が仕分けてユーザーが了承（2026-12-16） | 0.3.9 |
 | `watch` の既定から `outputs/` を外す | 実験の実行中に変わり続け、Stop hook が毎回止めるため（`results/` を外したのと同じ理由） | 0.3.6 |
+| テンプレートとの差分はスクリプト（`template_diff.py`）で機械的に出し、Claude はその出力をもとに取捨選択を提案するだけにする。比べる相手は研究リポジトリの `template_version` の版（タグ、無ければ履歴からその版の最後のコミット）。研究の中身のファイルは構成だけ、`.claude/` の JSON はキーだけ出す | Claude が目でファイルを比べると見落とす（2026-12-16 に AGENTS.md からルールが消えていたのに気づきにくかった）。ユーザーの提案（2026-12-18）に、逆輸入で使っていた rmdiff.py をプラグインに入れる形で応えた（2026-12-29 実装の依頼） | 0.4.0 |
 
 ## 3. 検討して採らなかったもの
 
@@ -48,6 +49,11 @@
 | Claude Code の worktree と使い捨てのブランチの上で作業し、規則どおりの名前に変える（0.3.7） | 使い捨てのブランチと取り違えやすい。同じフォルダ・同じブランチ方式に変更（0.3.8、2026-11-10） |
 | 運用ルールを auto memory に置く | Git に残らず、ほかのサーバーや人に伝わらない。リポジトリに書く |
 | `scripts/save_run_info.sh`（vitcore-loco）の取り込み | Docker の運用に依存している。汎用化が必要になったら検討 |
+| ログの `merge=union`（0.3.x まで research-init が `.gitattributes` に追加） | 両方のブランチが追記したブロックの末尾が同じだと、共通の行がまとめられ、片方の本文が黙って消える（2026-12-18 に実験で確認）。時刻順にもならない。0.4.0 で廃止し、衝突は手で解消する（ユーザーの決定） |
+| 2つの clone の運用で、ログを clone ごとに別ファイルにする | ユーザーが「絶対になし」（2026-12-18）。同じ日のファイルを両方で書き、マージで両方残す |
+| ログ専用のマージドライバ・目次を作り直す補助スクリプト | 衝突は手で直せる（ユーザー、2026-12-18）。手順は research-log Skill の 2a。面倒になったら再検討 |
+
+- （2026-12-21）複数 clone の運用は research-memory の拡張だが別プラグイン（multi-clone）にする（ユーザーの方針）。research-memory を使わない人も単独で使える。research-memory はできるだけ変えない（残したのは merge=union の廃止と CLAUDE_PROJECT_DIR 優先だけ）。計測中の clone は、ファイル編集は止め、Bash は確認（ユーザーの決定）。
 
 ## 4. 版の履歴
 
@@ -66,6 +72,8 @@
 | 0.3.7 | c9f4506 | worktree の運用（AGENTS.md の表に1行、CONTRIBUTING.md に「Claude Code の作業場所」の節） |
 | 0.3.8 | 7f4f9b7 | Claude Code の作業場所を同じフォルダ・同じブランチ方式に変更（worktree 方式を廃止） |
 | 0.3.9 | （PR） | vitcore-loco からの逆輸入（第3弾）: CLAUDE.md の Compact instructions、AGENTS.md のルール5つ、CONTRIBUTING.md の種別とスコープ、experiments.md の「各ブランチの概要」、decisions.md・how_to_run.md の補足、research-init の `watch` の助言 |
+| 0.4.0 | （PR） | ログの `merge=union` を廃止（アップグレード時に外すよう提案）し、research-log Skill にログの衝突の直し方（2a）。hook の基準を `CLAUDE_PROJECT_DIR` 優先に（追加ディレクトリやサブフォルダに cd しても基準が変わらない）。2つの clone の運用は別プラグイン multi-clone に分けた。テンプレートとの差分を出す `research-init/scripts/template_diff.py`（アップグレードの最初に実行。逆輸入にも使う。2026-12-29 追加、版は 0.4.0 のまま） |
+| multi-clone 0.1.0 | （PR） | 新設。clone を複数並べて1セッションで使う: 起動時の表示、計測中の clone の保護（ファイル編集は deny、Bash は ask）、計測中のほかの clone の重い処理は ask、branch-number、clone-init（規則の書き換え案、承認制）、measure。research-memory と一緒ならサブのログ目次・MEMORY.md の承認・archive タグ |
 
 ## 5. 未解決・未検証
 
@@ -75,6 +83,7 @@
 - PostToolUse の印の、実際のセッションでの挙動。
 - （2026-11-01 16:05 時点）vitcore-loco は 0.3.6 まで取り込み済みで、`chore/002_update-research-memory` は master にマージ済み（ユーザーの連絡）。マージ後の experiments.md の 002 の更新は、次のブランチ exp/003 の最初の作業（vitcore-loco 側の MEMORY.md に記載済み）。
 - （2026-12-16）vitcore-loco の AGENTS.md から、テンプレートの「同意せず指摘する」ルール、冒頭の「黙って合わせず」、§6 の experiments.md のチェックが消えている。次のアップグレードで戻すことをユーザーに提案済み。vitcore-loco は template_version 0.3.6。
+- vitcore-loco の `.gitattributes` に `merge=union` の行が残っていれば、次のアップグレードで外す（0.4.0）。2つの clone の運用（multi-clone）の未検証事項は `plugins/multi-clone/` 側に書く。
 - `guard_memory.py` は `git pull` / `git switch` / `git cherry-pick` による MEMORY.md の変更を検出しない（レビューで指摘。実害は小さいので保留）。
 
 ## 6. やりたいこと（ユーザーが言えば着手。勝手には始めない）
