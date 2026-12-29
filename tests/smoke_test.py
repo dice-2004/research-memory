@@ -75,8 +75,30 @@ def main():
     check("personal-note: SKILL.md が挙げる見本と templates/ のファイルが一致", named == have, f"{sorted(named)} != {sorted(have)}")
     with open(os.path.join(tdir, "result.md"), encoding="utf-8") as f:
         tpl_heads = [l.rstrip() for l in f if l.startswith("## ")]
-    skill_heads = re.findall(r"`(## \d\. [^`]+)`", skill)
+    result_para = [l for l in skill.splitlines() if l.startswith("**結果 notes**")][0]
+    skill_heads = re.findall(r"`(## \d\. [^`]+)`", result_para)
     check("personal-note: 結果ノートの節が SKILL.md と見本で同じ順", tpl_heads == skill_heads, f"{tpl_heads} != {skill_heads}")
+    with open(os.path.join(tdir, "result.md"), encoding="utf-8") as f:
+        tpl = f.read()
+    sub_tpl = [l.split("：")[0].split(":")[0] for l in tpl.splitlines() if l.startswith("### 1.")]
+    sub_skill = [h.split(":")[0] for h in re.findall(r"`(### 1\.\d [^`]+)`", result_para)]
+    check("personal-note: 結果ノートの 1.1〜1.3 が SKILL.md と見本で同じ順", sub_tpl == sub_skill, f"{sub_tpl} != {sub_skill}")
+    blocks_skill = re.findall(r"`(\*\*[^`*]+\*\*)`", skill.split("Inside §2")[1].split("\n")[0])
+    sec2 = tpl.split("\n## 2.")[1].split("\n## 3.")[0]
+    blocks_tpl = [b for b in re.findall(r"^(\*\*[^*]+\*\*)", sec2, re.M)]
+    check("personal-note: 結果ノートの §2 のブロックが SKILL.md の順（何をしたか以外）",
+          blocks_tpl == [b for b in blocks_skill if b != "**何をしたか**"], f"{blocks_tpl} != {blocks_skill}")
+    check("personal-note: 結果ノートの見本に 一言でいうと・出典・次の実験がある",
+          "> [!summary] 一言でいうと" in tpl and "\n出典: " in tpl and "\n→ 次の実験: " in tpl)
+    bad = []
+    for n in sorted(have):
+        with open(os.path.join(tdir, n), encoding="utf-8") as f:
+            fm = f.read().split("---")[1]
+        bad += [n for l in fm.strip().splitlines() if ": " in l.split(": ", 1)[1]]
+    check("personal-note: 見本の frontmatter の値に「: 」がない（Obsidian のプロパティが崩れる）", not bad, str(bad))
+    with open(os.path.join(PLUGIN, "hooks", "hooks.json"), encoding="utf-8") as f:
+        stop_prompts = [h["prompt"] for e in json.load(f)["hooks"]["Stop"] for h in e["hooks"] if h.get("type") == "prompt"]
+    check("Stop の AI 判定: personal-note のノート作りは記録を求めない", bool(stop_prompts) and all("personal-note" in p for p in stop_prompts), str(len(stop_prompts)))
     with open(os.path.join(TEMPLATES, "research-memory.json")) as f:
         check("設定の見本に personal_notes_dir がある", "personal_notes_dir" in json.load(f))
     wl = []

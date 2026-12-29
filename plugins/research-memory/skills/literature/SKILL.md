@@ -128,4 +128,4 @@ If the evidence is insufficient, do not write a synthesis; write only what is mi
 
 ## If the user wants to use Obsidian later
 
-Notes use YAML frontmatter and ordinary relative Markdown links, so opening the repository folder as an Obsidian vault gives property views and the graph view as is. Do not use Obsidian-only syntax (`[[wikilink]]`, etc.), because it breaks rendering on GitLab.
+Notes use YAML frontmatter and ordinary relative Markdown links, so opening the repository folder as an Obsidian vault gives property views and the graph view as is. Do not use Obsidian-only syntax (`[[wikilink]]`, etc.), because it breaks rendering on GitLab. (The user's personal notes from the personal-note Skill are separate: they stay outside Git and may use wikilinks.)

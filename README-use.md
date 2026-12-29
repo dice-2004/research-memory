@@ -113,8 +113,10 @@ your-research-repo/
 
 自分の理解のためのノートを Obsidian で読む形で作ります。研究の記録（MEMORY.md・logs/・docs/）とは別物で、**記録の写し**です。
 
-- **呼び方**: `/research-memory:personal-note <作るノート>`。例: 「exp-003 の結果」「readme.md の解説」「用語集に〇〇を足す」「索引を直す」「結果ノートの書式をそろえる」。Claude が自分から使うことはありません。
-- **保存先**: `.research-memory.json` の `personal_notes_dir`（既定 `.local/obsidian`）。Git の管理外に置きます。
+- **呼び方**: `/research-memory:personal-note <作るノート>`。例: 「exp-003 の結果」「readme.md の解説」「用語集に〇〇を足す」「索引を直す」「結果ノートの書式をそろえる」。Claude が自分から使うことはありません（普通の文で頼むと、このコマンドを案内されます）。
+- **書き方の好み**: ノートの書き方の好みは、索引（`00_索引.md`）の「書き方の決まり」に書きます（`docs/feedback.md` ではなく）。
+- **保存先**: `.research-memory.json` の `personal_notes_dir`（既定 `.local/obsidian`。リポジトリの外の絶対パスや `~/...` も可）。リポジトリの中なら Git の管理外に置きます。
+- **Obsidian での開き方**: 保存先のフォルダ（`.local/obsidian`）そのものを vault として開きます。Obsidian は `.` で始まるフォルダを表示しないので、リポジトリのルートを vault にするとノートが見えません。
 - **種類**: 索引（`00_索引.md`）・用語集（`05_用語集.md`）・結果（`exp-NNN_結果_<名前>.md`）・検討・調査・資料の解説。書式の見本は `plugins/research-memory/skills/personal-note/templates/` にあります。
 - **結果ノートの書式は1つ**: 一言でいうと → 1. 何をしたか・なぜ → 2. 結果 → 3. 分かったこと（推測を含む）→ 4. 成果と状態 → 5. 次（未決定）。表は、行が条件、列が対象（並びは索引の「書き方の決まり」の順）と平均です。
 - **詳しく書く**: 結果だけでなく、何をしたか・なぜか・それはどういうものかを、前提と具体例から説明します。
@@ -132,7 +134,7 @@ your-research-repo/
 | `timezone` | `Asia/Tokyo` | ログの日付を決めるタイムゾーン（サーバーが UTC でも日本時間で日付を切る） |
 | `memory_max_chars` | `6000` | セッション開始時に読み込ませる MEMORY.md の最大文字数 |
 | `transcript_retention_days` | `14` | 圧縮直前の会話の控えを残す日数 |
-| `personal_notes_dir` | `.local/obsidian` | 個人ノート（`personal-note` Skill）の保存先。リポジトリのルートからの相対パス |
+| `personal_notes_dir` | `.local/obsidian` | 個人ノート（`personal-note` Skill）の保存先。リポジトリのルートからの相対パス（絶対パスや `~/...` も可） |
 | `template_version` | （初期設定・アップグレード時に記録） | このリポジトリのファイルがどの版のテンプレートに合わせてあるか。プラグインより古いと、セッション開始時に知らされる |
 
 ## 5. うまく動かないとき

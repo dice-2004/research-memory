@@ -15,21 +15,23 @@ These notes are the user's own notes for understanding the research, read in Obs
 
 1. **A note is a copy, never a source.**
    - Never cite a note as grounds for a research decision or a number: not in logs/, MEMORY.md, docs/, commits, or your answers. Cite the original record.
-   - Every number comes from an original record and carries its origin (experiment ID and file path; log date and time for decisions). Copy numbers as written: do not recompute or re-round. A number made for the note (an average, a difference) is marked 「（ノートで計算）」; an expectation 「（推測）」. A value not measured is 「未測定」.
-   - Do not run experiments or computations to fill a note.
+   - Every number comes from an original record and carries its origin: the experiment ID and the file path (`docs/results.md` and the original table), or the log date and time when the number exists only in a log. Copy numbers as written; do not re-round.
+   - Differences and averages: copy them if the record has them. Otherwise simple arithmetic on copied numbers is allowed (no code, no new measurement); say so once, in 表の読み方 or next to the value (「差はノートで計算」). An expectation is 「（推測）」; a value not measured is 「未測定」.
+   - Do not run experiments, scripts, or evaluations to fill a note.
    - If a note and the record disagree, the record wins: tell the user and fix the note. If the record itself looks wrong, do not fix it silently; raise it and fix it through research-log / experiment.
-2. **Explain in detail.** The user writes these to understand, not to summarize. For each experiment, idea, or document, write what was done, why, how it works, and what it is: start from the prerequisites, use one concrete example (one data item, one image), define each term at first use or link to the glossary, and say what every table column and figure shows. Do not shorten for brevity, and do not pad.
-3. **One format.** Every note of a type uses the same headings, order, and table shape (the templates). Where the folder's index (`00_索引.md`) sets its own rules (naming, target order, main metric, decimals), follow the index.
+2. **Explain in detail.** The user writes these to understand, not to summarize. For each experiment, idea, or document, write what was done, why, how it works, and what it is: start from the prerequisites, use one concrete example (one data item, e.g., one image), define each term at first use or link to the glossary, and say what every table column and figure shows. Do not shorten for brevity, and do not pad.
+3. **One format.** Every note of a type uses the same headings, order, and table shape (the templates). Where the folder's index (`00_索引.md`) sets its own rules (naming, target order, main metric, decimals), follow the index. A heading may carry a short note in its parentheses (e.g., `## 5. 次（未決定。YYYY-MM-DD）`), but its number and words stay.
 4. **Facts vs. inference, and who thought what.** Mark 確かなこと, 「〜と考えられる（推測）」, and 「未確認」. Attribute ideas with a date: 自分の考え (the user; keep their words), 指導教員の助言, Claude の考え. Write unfavorable results plainly. Say when something was chosen after looking at test results.
 5. **Status, not decisions.** State 採用 / 不採用 / 保留 / 未決定 with the date and who decided, as recorded in logs/. A note never makes a decision.
-6. **Private and outside Git.** Notes may hold half-formed thoughts; the repository is visible to the lab. No secrets or personal data.
+6. **Not a manuscript.** Notes are for understanding. Do not write them as drafts of thesis or paper text.
+7. **Private and outside Git.** Notes may hold half-formed thoughts; the repository is visible to the lab. No secrets or personal data.
 
 ## 1. Find the notes folder
 
-1. Read `personal_notes_dir` from `.research-memory.json` at the repository root (`git rev-parse --show-toplevel`); default `.local/obsidian`. The path is relative to the repository root.
-2. Check that Git ignores it: `git check-ignore -q <dir>/x.md`. If not, tell the user and propose adding the folder to `.git/info/exclude` (local only) or `.gitignore`. Change nothing without approval.
-3. If the folder does not exist, ask before creating it. Then create `00_索引.md` from `index.md` and `05_用語集.md` from `glossary.md`, plus `attachments/`. Fill the `<...>` fields with the user (especially 「書き方の決まり」); never fill them with your own guesses.
-4. Before writing, read `00_索引.md` (naming and 書き方の決まり), the notes you will link to, and one recent note of the same type (tags, link style).
+1. Read `personal_notes_dir` from `.research-memory.json` at the repository root (`git rev-parse --show-toplevel`); default `.local/obsidian`. A relative path is from the repository root; an absolute path or `~/...` is also allowed.
+2. If the folder is inside the repository, check that Git ignores it: `git check-ignore -q <dir>/x.md` (exit 0 = ignored, 1 = not ignored). If not ignored, tell the user and propose adding the folder to `.git/info/exclude` (local only) or `.gitignore`; change nothing without approval. Skip this check for a folder outside the repository.
+3. If the folder does not exist, ask before creating it. Then create `00_索引.md` from `index.md` and `05_用語集.md` from `glossary.md`, plus `attachments/`. Fill the `<...>` fields with the user; never fill them with your own guesses. Tell the user to open the folder itself as the Obsidian vault (Obsidian hides folders whose names start with `.`, so opening the repository root would hide `.local/`).
+4. Before writing, read `00_索引.md` and the notes you will link to, plus one recent note of the same type (tags, link style). If the index has no 「書き方の決まり」 block, propose one drawn from the most recent result notes and add it once the user agrees, before writing a result note.
 
 ## 2. Note types
 
@@ -56,16 +58,17 @@ If the argument does not make the type and target clear, ask one question.
 ## 4. Write
 
 Common to all notes:
-- Frontmatter: `tags`, `source` (originals, log times), `created`, `updated`（what changed）.
-- Under the title, one navigation line: `← [[親]] ／ 前の実験・前: … ／ 関連: …`.
-- Links between notes: Obsidian wikilinks (`[[ノート名]]`, `[[ノート名#見出し|表示名]]`). Files in the repository: the repository-relative path in backticks (`docs/results.md`, `logs/YYYY-MM-DD.md` HH:MM); they are outside the vault, so a link would break.
+- Frontmatter: `tags`, `source` (originals, log times), `created`, `updated`（what changed）. Do not put `: ` (colon + space) inside a value; it breaks Obsidian's properties.
+- Under the title, one navigation line: `← [[親]] ／ 前の実験・前: … ／ 関連: …`. The parent is the idea list (案の目次) if the folder has one, otherwise `[[00_索引]]`.
+- Links between notes: Obsidian wikilinks (`[[ノート名]]`, `[[ノート名#見出し|表示名]]`). A heading link needs the heading's full text. Inside a table, escape the pipe: `[[ノート名\|表示名]]`.
+- Files in the repository: the repository-relative path in backticks (`docs/results.md`, `logs/YYYY-MM-DD.md` HH:MM), not a link; they are outside the vault.
 - Callouts: `[!summary] 一言でいうと`, `[!info] このノートについて`, `[!info] <用語> とは`, `[!warning]`, `[!note] 訂正（YYYY-MM-DD）`.
 - Notes may be edited in place (unlike logs/). When a fix changes a conclusion, add a dated 訂正 callout instead of silently rewriting.
 
-**結果 notes** (`result.md`) — fixed sections, always in this order: 一言でいうと → `## 1. 何をしたか・なぜ` (1.1 きっかけと目的, 1.2 前提, 1.3 やり方) → `## 2. 結果（<主な指標>、括弧は <基準> との差）` → `## 3. 分かったこと（推測を含む）` → `## 4. 成果と状態` → `## 5. 次（未決定）` → 出典 → 次の実験. Keep every section; write 「なし」 if empty.
-- Inside §2, blocks in this order: 何をしたか (multi-stage only) → 表の読み方 → 結果 (table) → 内訳（目安） → 図 → 読み取り → 原本.
-- Several stages: `### 2.0 全部を同じ表で比べる` (one table, same columns for every stage), then `### 2.N 第N段階: <名前>（<正常データだけ / テスト>）` with the blocks above.
-- Tables: rows are conditions; columns are the targets in the index order, then the average. Same decimals as the original; differences in parentheses; the baseline and reference rows at the bottom; **bold** the chosen row; 「未測定」 / 「—」; numeric columns right-aligned (`---:`). Name the main metric in the heading; other metrics are 「参考」, breakdowns 「目安」 with their denominator.
+**結果 notes** (`result.md`) — fixed sections, always in this order: `[!summary] 一言でいうと` → `## 1. 何をしたか・なぜ` (`### 1.1 きっかけと目的`, `### 1.2 前提`, `### 1.3 やり方`) → `## 2. 結果（<主な指標>、括弧は <基準> との差）` → `## 3. 分かったこと（推測を含む）` → `## 4. 成果と状態` → `## 5. 次（未決定）` → `出典:` → `→ 次の実験:`. Keep every section; write 「なし」 if empty.
+- Inside §2, blocks in this order (drop a block that has nothing): `**何をしたか**` (multi-stage only) → `**表の読み方**` → `**結果**` → `**内訳（目安）**` → `**図**` → `**読み取り**` → `**原本**`.
+- Several stages: `### 2.0 全部を同じ表で比べる` (one table for the stages that measured the same quantity; a stage that measured something else gets its own table in its section), then `### 2.N 第N段階: <名前>（<学習用データだけ / テストデータも>）` with the blocks above.
+- Tables: rows are conditions. Columns: describing columns first if needed (e.g., stage, method, parameter), then the targets in the index order, then the average if the metric has one. Same decimals as the original; differences in parentheses; the baseline and reference rows at the bottom; **bold** the chosen row; 「未測定」 / 「—」; numeric columns right-aligned (`---:`). Name the main metric in the heading; other metrics are 「参考」, breakdowns 「目安」 with their denominator.
 - Figures: copy (never move) from the results into `<dir>/attachments/exp-NNN/`, with names prefixed `exp-NNN_`. Embed with `![[<file>]]` and an italic caption: what it shows, axes and colors, where to look, what it tells. Choose only figures that help understanding; ask if there are many.
 - 一言でいうと: 2–4 sentences: the result next to what it is compared with, the caveat, the status with its date.
 
@@ -82,7 +85,8 @@ When asked to bring old notes into the current format: one note at a time; show 
 
 ## 7. Finish
 
-- Check: every number traces to an original; result-note sections are in the fixed order; facts, inferences, and attributions are marked; wikilinks point to existing notes and headings; repository paths exist.
+- Check: every number traces to an original; result-note sections and §2 blocks are in the fixed order; facts, inferences, and attributions are marked; wikilinks point to existing notes and full heading text, with `\|` inside tables; repository paths exist; no `: ` inside frontmatter values.
 - Tell the user the paths of the notes you created or changed, and anything you could not confirm.
-- Writing a note is not a research event: do not add a log block for it. If the work surfaced a decision or an error in the record, handle that separately with research-log.
+- Writing a note is not a research event: do not add a log block for it. If the Stop hook asks you to record and the note only restated recorded content, answer in one line that it was personal-note work. If the work surfaced a new decision, interpretation, or an error in the record, record that with research-log.
+- The user's preferences about how notes are written go to the index's 「書き方の決まり」 (with their agreement), not to `docs/feedback.md`.
 - Do not commit (the notes are outside Git).
