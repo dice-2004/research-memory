@@ -75,11 +75,11 @@
 | 0.3.6 | 8a53de0 | サブエージェントのレビューで見つかった不具合の修正: hook の同時実行で state.json の記録が消える、日本語のファイル名に印が付かない、`outputs/` の監視、AI が勝手にコミットしうる手順、生成ファイルの統合、実験IDの決まり、古い README-use 等。試験を23項目に |
 | 0.3.7 | c9f4506 | worktree の運用（AGENTS.md の表に1行、CONTRIBUTING.md に「Claude Code の作業場所」の節） |
 | 0.3.8 | 7f4f9b7 | Claude Code の作業場所を同じフォルダ・同じブランチ方式に変更（worktree 方式を廃止） |
-| 0.3.9 | （PR） | vitcore-loco からの逆輸入（第3弾）: CLAUDE.md の Compact instructions、AGENTS.md のルール5つ、CONTRIBUTING.md の種別とスコープ、experiments.md の「各ブランチの概要」、decisions.md・how_to_run.md の補足、research-init の `watch` の助言 |
-| 0.4.0 | （PR） | ログの `merge=union` を廃止（アップグレード時に外すよう提案）し、research-log Skill にログの衝突の直し方（2a）。hook の基準を `CLAUDE_PROJECT_DIR` 優先に（追加ディレクトリやサブフォルダに cd しても基準が変わらない）。2つの clone の運用は別プラグイン multi-clone に分けた。テンプレートとの差分を出す `research-init/scripts/template_diff.py`（アップグレードの最初に実行。逆輸入にも使う。2026-12-29 追加、版は 0.4.0 のまま） |
-| 0.4.1 | （PR） | ユーザーの指摘・好みの記録 `docs/feedback.md`（テンプレート新設、AGENTS.md の §3・§5、CLAUDE.md の Compact instructions、how_to_run.md の「注意」の説明、research-log Skill §6、SessionStart で「様子見」の行を渡す、Stop の AI 判定に (f)、experiment Skill に環境のつまずきを how_to_run.md へ書く提案）。試験に9項目 |
-| multi-clone 0.1.0 | （PR） | 新設。clone を複数並べて1セッションで使う: 起動時の表示、計測中の clone の保護（ファイル編集は deny、Bash は ask）、計測中のほかの clone の重い処理は ask、branch-number、clone-init（規則の書き換え案、承認制）、measure。research-memory と一緒ならサブのログ目次・MEMORY.md の承認・archive タグ |
-| 0.4.2 | （PR） | `personal-note` Skill（個人ノート。templates/ に索引・用語集・結果・検討・調査・資料の解説の見本）、`.research-memory.json` の `personal_notes_dir`、AGENTS.md の「いつ何を使うか」に1行、Stop の AI 判定の対象外にノート作りを追加、literature Skill に個人ノートは別と一言 |
+| 0.3.9 | f5ae922 | vitcore-loco からの逆輸入（第3弾）: CLAUDE.md の Compact instructions、AGENTS.md のルール5つ、CONTRIBUTING.md の種別とスコープ、experiments.md の「各ブランチの概要」、decisions.md・how_to_run.md の補足、research-init の `watch` の助言 |
+| 0.4.0 | ed63d4c | ログの `merge=union` を廃止（アップグレード時に外すよう提案）し、research-log Skill にログの衝突の直し方（2a）。hook の基準を `CLAUDE_PROJECT_DIR` 優先に（追加ディレクトリやサブフォルダに cd しても基準が変わらない）。2つの clone の運用は別プラグイン multi-clone に分けた。テンプレートとの差分を出す `research-init/scripts/template_diff.py`（アップグレードの最初に実行。逆輸入にも使う。2026-12-29 追加、版は 0.4.0 のまま） |
+| 0.4.1 | 41bfee0 | ユーザーの指摘・好みの記録 `docs/feedback.md`（テンプレート新設、AGENTS.md の §3・§5、CLAUDE.md の Compact instructions、how_to_run.md の「注意」の説明、research-log Skill §6、SessionStart で「様子見」の行を渡す、Stop の AI 判定に (f)、experiment Skill に環境のつまずきを how_to_run.md へ書く提案）。試験に9項目 |
+| multi-clone 0.1.0 | ed63d4c | 新設。clone を複数並べて1セッションで使う: 起動時の表示、計測中の clone の保護（ファイル編集は deny、Bash は ask）、計測中のほかの clone の重い処理は ask、branch-number、clone-init（規則の書き換え案、承認制）、measure。research-memory と一緒ならサブのログ目次・MEMORY.md の承認・archive タグ |
+| 0.4.2 | c47699f | `personal-note` Skill（個人ノート。templates/ に索引・用語集・結果・検討・調査・資料の解説の見本）、`.research-memory.json` の `personal_notes_dir`、AGENTS.md の「いつ何を使うか」に1行、Stop の AI 判定の対象外にノート作りを追加、literature Skill に個人ノートは別と一言 |
 
 ## 5. 未解決・未検証
 

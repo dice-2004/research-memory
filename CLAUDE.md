@@ -89,9 +89,7 @@ docs/dev/history.md                        開発の経緯・決定・却下・�
 
 ## 現状（最終確認: 2026-12-29）
 
-- 0.4.1（ユーザーの指摘・好みの記録 `docs/feedback.md`）を下書き PR で作成中（2026-12-29）。0.4.0（PR 2）の上に積んでいる。
-- 0.4.2（自分の理解用の個人ノート `personal-note` Skill）を下書き PR 4 で作成中（2026-12-29）。0.4.1（PR 3）の上に積んでいる。
-- 版: 0.4.0（ログの merge=union の廃止、hook の基準を CLAUDE_PROJECT_DIR 優先に、テンプレートとの差分を出す template_diff.py。2026-12-21〜29、PR 2 でマージ待ち）。0.3.9 は vitcore-loco からの逆輸入の第3弾（タグ v0.3.7〜v0.4.0 は未付与の可能性あり。0.3.8 で Claude Code の作業場所を「ユーザーと同じフォルダ・同じブランチ」に変更し、worktree 方式は廃止）。タグ v0.3.0〜v0.3.6 はユーザーがサーバーで付けて GitHub に push 済み（clone したら `git fetch --tags` で取れる）。
+- 版: 0.4.2（2026-12-29、PR 2〜4 を main にマージ）。0.4.0 はログの merge=union の廃止・hook の基準を CLAUDE_PROJECT_DIR 優先に・テンプレートとの差分を出す template_diff.py、0.4.1 はユーザーの指摘・好みの記録 `docs/feedback.md`、0.4.2 は個人ノートの `personal-note` Skill。0.3.9 は vitcore-loco からの逆輸入の第3弾（0.3.8 で Claude Code の作業場所を「ユーザーと同じフォルダ・同じブランチ」に変更し、worktree 方式は廃止）。タグ v0.3.0〜v0.3.6 はユーザーがサーバーで付けて GitHub に push 済み（clone したら `git fetch --tags` で取れる）。v0.3.7〜v0.4.2 は未付与の可能性あり（付けるコミットは docs/dev/history.md の版の表）。
 - Europa の `~/research-memory-marketplace` はこのリポジトリの clone。プラグインはこのフォルダから直接読み込まれる（`/reload-plugins` の表示で確認済み）。アップグレード時のタグを使った差分も、Europa で動いた（v0.3.1→v0.3.4）。
 - vitcore-loco は template_version 0.3.6（2026-12-16 時点、exp/011 の作業中）。`chore/002_update-research-memory` は MR で master にマージ済み（2026-11-01 16:05 にユーザーから完了の連絡）。マージ後の `docs/experiments.md` の 002 の状態の更新は、vitcore-loco の次のブランチ exp/003 の最初の作業（vitcore-loco の MEMORY.md に記載済み）。
 - multi-clone 0.1.0（2026-12-21 新設）。research-memory の拡張だが、research-memory を変えずに単独でも動く。research-memory との連携は「clone に MEMORY.md と logs/ があるか」で判定し、プラグイン同士は直接つながらない。
