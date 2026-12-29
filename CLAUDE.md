@@ -27,6 +27,7 @@ plugins/research-memory/
     experiment/      実験の計画・実行・報告
     lit-check/       最新情報の単発確認
     literature/      体系的な文献調査（scripts/: fetch_bibtex / build_index / check_papers、references/）
+    personal-note/   自分の理解用の個人ノート（Obsidian、呼んだときだけ。templates/ が書式の見本）
   THIRD_PARTY_NOTICES.md                   claude-scholar（MIT）の出典
 plugins/multi-clone/                       拡張: clone を複数並べて1セッションで使う（単独でも動く。README.md あり）
   hooks/hooks.json                         SessionStart / PreToolUse
@@ -82,12 +83,14 @@ docs/dev/history.md                        開発の経緯・決定・却下・�
 - 記憶の正本はリポジトリ（Git）。auto memory やプロジェクトメモリに運用ルールを置かない。
 - ブランチは一切削除しない（Claude Code が誤って作った使い捨てのブランチ `worktree-bridge-*` などだけは例外）。不採用は `archive/<ブランチ名>` タグ。
 - AI は研究リポジトリで依頼されるまでコミット・プッシュしない。
-- Obsidian 連携は「今は」不要（あとで使えるよう、ノートは普通の Markdown リンクで書く。wikilink は使わない）。
+- 研究リポジトリの記録（logs/・MEMORY.md・docs/）は GitLab で読むので、普通の Markdown リンクで書く（wikilink は使わない）。Obsidian は個人ノート（`personal-note` Skill、既定 `.local/obsidian/`、Git 管理外）にだけ使う（2026-12-29 に「今は不要」から変更）。
+- 個人ノートは記録の写し。研究判断や数値の根拠に引用しない。数値は元の記録（`docs/results.md`・原本・ログ）へたどれるようにする。
 - 機密情報の技術的な遮断（permissions.deny など）は「今は」入れない（AGENTS.md のルールのみ）。
 
 ## 現状（最終確認: 2026-12-29）
 
 - 0.4.1（ユーザーの指摘・好みの記録 `docs/feedback.md`）を下書き PR で作成中（2026-12-29）。0.4.0（PR 2）の上に積んでいる。
+- 0.4.2（自分の理解用の個人ノート `personal-note` Skill）を下書き PR 4 で作成中（2026-12-29）。0.4.1（PR 3）の上に積んでいる。
 - 版: 0.4.0（ログの merge=union の廃止、hook の基準を CLAUDE_PROJECT_DIR 優先に、テンプレートとの差分を出す template_diff.py。2026-12-21〜29、PR 2 でマージ待ち）。0.3.9 は vitcore-loco からの逆輸入の第3弾（タグ v0.3.7〜v0.4.0 は未付与の可能性あり。0.3.8 で Claude Code の作業場所を「ユーザーと同じフォルダ・同じブランチ」に変更し、worktree 方式は廃止）。タグ v0.3.0〜v0.3.6 はユーザーがサーバーで付けて GitHub に push 済み（clone したら `git fetch --tags` で取れる）。
 - Europa の `~/research-memory-marketplace` はこのリポジトリの clone。プラグインはこのフォルダから直接読み込まれる（`/reload-plugins` の表示で確認済み）。アップグレード時のタグを使った差分も、Europa で動いた（v0.3.1→v0.3.4）。
 - vitcore-loco は template_version 0.3.6（2026-12-16 時点、exp/011 の作業中）。`chore/002_update-research-memory` は MR で master にマージ済み（2026-11-01 16:05 にユーザーから完了の連絡）。マージ後の `docs/experiments.md` の 002 の状態の更新は、vitcore-loco の次のブランチ exp/003 の最初の作業（vitcore-loco の MEMORY.md に記載済み）。
@@ -98,6 +101,7 @@ docs/dev/history.md                        開発の経緯・決定・却下・�
 
 - Stop の AI 判定（prompt 型 hook）の精度と、トークン・待ち時間の負担。重ければ hooks.json から外してよいとユーザーに伝えてある。
 - `fetch_bibtex.py` の実ネットワークでの取得（研究サーバーから doi.org / arxiv.org）。
+- `personal-note` Skill で作ったノートが、Obsidian で崩れずに読めるか（callout・wikilink・図の埋め込み）。結果ノートの書式が実際のノートに合うか。
 - Claude Code の auto mode や Projects の「Work locally」スレッドで、PreToolUse の承認（MEMORY.md）が確認を出すか。
 - PostToolUse（record_edit.py）の印が、実際のセッションで期待どおりに付くか。
 - Stop の AI 判定の (f)（ユーザーの指摘・好みが `docs/feedback.md` に未記録）が、応答の文面だけで拾えるか（0.4.1）。
