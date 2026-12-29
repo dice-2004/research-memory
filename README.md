@@ -58,10 +58,10 @@ claude plugin install research-memory@research-tools --scope local
 研究リポジトリで育てたルールをテンプレートに取り込む（逆輸入）ときは、研究リポジトリのルートで次を実行し、出力をプラグインの開発の場に貼ってください。テンプレート（そのリポジトリの `template_version` の版）との差分を、ルールのファイル（AGENTS.md・CLAUDE.md・CONTRIBUTING.md など）は全文、研究の中身のファイル（MEMORY.md・docs/ の多く）は見出しなどの構成だけで出します。読むだけで、研究リポジトリは何も変えません。
 
 ```bash
-python3 ~/research-memory-marketplace/plugins/research-memory/skills/research-init/scripts/template_diff.py -o /tmp/rm-diff.md
+python3 ~/research-memory-marketplace/plugins/research-memory/skills/research-init/scripts/template_diff.py -o ~/rm-diff.md
 ```
 
-貼る前に、秘密や個人的な内容が入っていないか確かめてください。`.claude/` の JSON はキーだけ出ますが、`.claude/` の .md と Claude Code の auto memory は全文が出ます。
+貼る前に、秘密や個人的な内容が入っていないか確かめてください。全文が出るのは、ルールのファイルの差分（AGENTS.md・CLAUDE.md・CONTRIBUTING.md・docs/how_to_run.md・ひな形・.research-memory.json）とそのコミットの題名、テンプレートに無い CLAUDE.md・AGENTS.md・CLAUDE.local.md、`.claude/` の .md、Claude Code の auto memory です。`.claude/` の JSON はキーだけ、研究の中身のファイルは見出しなどの構成だけ（コードブロックの中は出さない）です。
 
 インストール後、VS Code の Claude Code パネルで次を確かめてください。
 

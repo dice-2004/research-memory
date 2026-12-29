@@ -41,13 +41,15 @@ EXCLUDE = ("datasets/", "results/", "models/", "model_cache/", "outputs/", ".git
 CAP = 400          # 1つの差分の最大行数
 COMMITS = 10       # ファイルごとに出すコミットの数
 MAX_BYTES = 20000  # 全文を出すファイルの上限
+MAX_ITEMS = 50     # 一覧ごとの最大件数
 WORKTREE = "<worktree>"
 SAME = ["（同じ）"]
 
 
 def run(args, cwd=None):
     try:
-        p = subprocess.run(args, cwd=cwd, capture_output=True, text=True, timeout=60)
+        p = subprocess.run(args, cwd=cwd, capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", timeout=60)
     except (OSError, subprocess.TimeoutExpired):
         return None
     return p.stdout if p.returncode == 0 else None
@@ -128,18 +130,31 @@ def resolve_old(ver, cur_ver, top, prefix, ref_arg):
         newest = hits[0]
         # その版を記録した行に最後に触れたコミット。そこで版が変わっていれば、その1つ前が「その版の最後」。
         still = json_get(run(["git", "-C", top, "show", f"{newest}:{path}"]), "template_version") == ver
-        ref = newest if still else newest + "^"
+        # 版が変わっていなければ（今のコミットもその版）、その版の最後は HEAD。
+        ref = "HEAD" if still else newest + "^"
         short = (run(["git", "-C", top, "rev-parse", "--short", ref]) or "").strip()
         return Templates(ref, top, prefix), f"{ver}（タグ {tag} が無いので、履歴から探したその版の最後のコミット {short}）"
     return None, f"プラグインの git に {ver} の版が見つからない"
 
 
+def is_table_sep(line):
+    t = line.strip()
+    return t.startswith("|") and "-" in t and set(t) <= set("|:- ")
+
+
 def structure(text):
+    """見出し・> の行・表の見出しの行だけを残す。コードブロックの中は見ない（# のコメントを拾わないため）。"""
     lines = (text or "").splitlines()
-    out = []
+    out, fence = [], False
     for i, line in enumerate(lines):
         s = line.strip()
-        if s.startswith(("#", ">")) or (s.startswith("|") and i + 1 < len(lines) and lines[i + 1].strip().startswith("|-")):
+        if s.startswith(("```", "~~~")):
+            fence = not fence
+            continue
+        if fence:
+            continue
+        if re.match(r"#{1,6}(\s|$)", s) or s.startswith(">") or (
+                s.startswith("|") and i + 1 < len(lines) and is_table_sep(lines[i + 1])):
             out.append(line)
     return "\n".join(out)
 
@@ -154,11 +169,13 @@ def udiff(a, b, name_a, name_b, n=1):
 
 
 def research_files(root):
+    """(Git で見えるファイル, .gitignore で除外されたもの)。除外されたものは名前の一覧にだけ使う。"""
     def z(*args):
         return [x for x in (run(["git", "-C", root, *args, "-z"]) or "").split("\0") if x]
-    names = set(z("ls-files")) | set(z("ls-files", "--others", "--exclude-standard"))
-    names |= set(z("ls-files", "--others", "--ignored", "--exclude-standard", "--directory"))
-    return sorted(f for f in names if not f.startswith(EXCLUDE))
+    seen = set(z("ls-files")) | set(z("ls-files", "--others", "--exclude-standard"))
+    ignored = set(z("ls-files", "--others", "--ignored", "--exclude-standard", "--directory"))
+    keep = lambda names: sorted(f for f in names if not f.startswith(EXCLUDE))
+    return keep(seen), keep(ignored)
 
 
 def main():
@@ -175,10 +192,20 @@ def main():
         return 1
 
     cfg_text = read(os.path.join(root, ".research-memory.json"))
-    ver = json_get(cfg_text, "template_version")
+    cfg_note = None
+    try:
+        cfg = json.loads(cfg_text) if cfg_text is not None else {}
+    except ValueError:
+        cfg, cfg_note = {}, ".research-memory.json が JSON として読めない"
+    ver = cfg.get("template_version") if isinstance(cfg, dict) else None
+    if ver is not None and not isinstance(ver, str):
+        cfg_note, ver = f"template_version が文字列でない（{ver!r}）", None
     cur_ver = json_get(read(PLUGIN_JSON), "version")
     top, prefix = plugin_git()
     old, how = resolve_old(ver, cur_ver, top, prefix, a.ref)
+    if cfg_note and old is None:
+        how = cfg_note
+    old_label = a.ref or ver
     new = Templates(WORKTREE)
     fallback = old is None
     if fallback:
@@ -198,6 +225,8 @@ def main():
     p(f"- 研究リポジトリの template_version: {ver or '記録なし'} / 今のプラグインの版: {cur_ver or '不明'}")
     if cfg_text is None:
         p("- 注意: .research-memory.json が無い（research-init の初期設定をしていない可能性）")
+    elif cfg_note:
+        p(f"- 注意: {cfg_note}")
     p(f"- 比べたテンプレート: {how}" if not fallback else
       f"- 比べたテンプレート: 今のテンプレート（{how}。そのため「研究側の変更」には、版の間のテンプレートの変更も混ざる。"
       "「テンプレート側の変更」は出せない）")
@@ -229,12 +258,13 @@ def main():
                 d = (udiff(t, cur, "template/" + path, path) if full else
                      udiff(structure(t), structure(cur), "template/" + path, path, n=0))
                 if d == SAME:
-                    p("- 研究側の変更: なし（テンプレートと同じ）")
+                    p("- 研究側の変更: なし（" + ("テンプレートと同じ）" if full else "構成はテンプレートと同じ。中身は比べていない）"))
                 else:
-                    lg = (run(gitr + ["log", "--format=  %h %ad %s", "--date=short", "-n", str(COMMITS),
-                                      "--", path]) or "").rstrip()
-                    p(f"- コミット（新しい順、最大{COMMITS}）:")
-                    p(lg or "  なし")
+                    if full:  # 研究の中身のファイルは、コミットの題名も出さない
+                        lg = (run(gitr + ["log", "--format=  %h %ad %s", "--date=short", "-n", str(COMMITS),
+                                          "--", path]) or "").rstrip()
+                        p(f"- コミット（新しい順、最大{COMMITS}）:")
+                        p(lg or "  なし")
                     p("")
                     p("### 研究側の変更（テンプレート → 研究側）")
                     p("```diff")
@@ -242,12 +272,12 @@ def main():
                     p("```")
         if show_tmpl_changes:
             d = udiff(old.read(rel) if rel in old_files else "", new.read(rel) if rel in new_files else "",
-                      f"template-{ver}/{path}", f"template-{cur_ver}/{path}")
+                      f"template-{old_label}/{path}", f"template-{cur_ver}/{path}")
             if d == SAME:
-                p(f"- テンプレート側の変更（{ver} → {cur_ver}）: なし")
+                p(f"- テンプレート側の変更（{old_label} → {cur_ver}）: なし")
             else:
                 p("")
-                p(f"### テンプレート側の変更（{ver} → {cur_ver}）")
+                p(f"### テンプレート側の変更（{old_label} → {cur_ver}）")
                 p("```diff")
                 out.extend(d)
                 p("```")
@@ -259,16 +289,23 @@ def main():
     p((ga or "（無い）").rstrip())
     p("```")
 
-    files = research_files(root)
+    files, ignored = research_files(root)
     known = {dest(r) for r in set(old_files) | set(new_files)}
     p("")
     p("## テンプレートに無い docs/ のファイル（名前と見出しだけ）")
-    extra = [f for f in files if f.startswith("docs/") and f not in known and not f.startswith("docs/papers/")]
-    for f in extra:
+    extra = [f for f in files if f.startswith("docs/") and f.endswith(".md") and f not in known
+             and not f.startswith("docs/papers/")]
+    for f in extra[:MAX_ITEMS]:
         hs = [ln.lstrip("# ").strip() for ln in (read(os.path.join(root, f)) or "").splitlines() if ln.startswith("#")][:12]
         p(f"- {f}: " + " / ".join(hs))
     if not extra:
         p("- なし")
+    elif len(extra) > MAX_ITEMS:
+        p(f"- …（ほか {len(extra) - MAX_ITEMS} 件）")
+    others = [f for f in files if f.startswith("docs/") and not f.endswith(".md") and f not in known
+              and not f.startswith("docs/papers/")]
+    if others:
+        p("- .md 以外（名前だけ）: " + " ".join(others[:MAX_ITEMS]) + (" …" if len(others) > MAX_ITEMS else ""))
     papers = [f for f in files if f.startswith("docs/papers/") and f.endswith(".md")
               and os.path.basename(f) not in ("README.md", "_template.md")]
     p(f"- （docs/papers/ の論文ノート: {len(papers)} 件。中身は出さない）")
@@ -277,7 +314,7 @@ def main():
     p("## AI 向けの指示のファイル（テンプレートに無いもの。全文）")
     instr = [f for f in files if os.path.basename(f.rstrip("/")) in ("CLAUDE.md", "AGENTS.md", "CLAUDE.local.md")
              and f not in known and not f.startswith(".claude/")]
-    for f in instr:
+    for f in instr[:MAX_ITEMS]:
         text = read(os.path.join(root, f))
         p("")
         p(f"### {f}")
@@ -291,7 +328,10 @@ def main():
     p("## .claude/ の中身（.md は全文、.json はキーだけ、ほかは名前だけ。worktrees/ は除く）")
     croot = os.path.join(root, ".claude")
     listed = 0
-    for d, dirs, fs in os.walk(croot):
+    is_link = os.path.islink(croot)
+    if is_link:
+        p("- .claude はシンボリックリンクなので、たどらない")
+    for d, dirs, fs in ([] if is_link else os.walk(croot)):
         rel_d = os.path.relpath(d, root).replace(os.sep, "/")
         dirs[:] = sorted(x for x in dirs if not (rel_d == ".claude" and x == "worktrees"))
         for name in sorted(fs):
@@ -324,19 +364,11 @@ def main():
     p("")
     cdir = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
     enc = re.sub(r"[^A-Za-z0-9]", "-", root)
-    base = re.sub(r"[^A-Za-z0-9]", "-", os.path.basename(root))
-    pdir = os.path.join(cdir, "projects")
+    md = os.path.join(cdir, "projects", enc, "memory")  # このリポジトリのルートで起動したセッションのもの
     try:
-        projs = sorted(x for x in os.listdir(pdir) if x == enc or x.endswith("-" + base) or ("-" + base + "-") in x)
+        mem = [os.path.join(md, f) for f in sorted(os.listdir(md)) if f.endswith(".md")][:MAX_ITEMS]
     except OSError:
-        projs = []
-    mem = []
-    for x in projs:
-        md = os.path.join(pdir, x, "memory")
-        try:
-            mem += [os.path.join(md, f) for f in sorted(os.listdir(md)) if f.endswith(".md")]
-        except OSError:
-            pass
+        mem = []
     p("## Claude Code の auto memory（全文）" if mem else "## Claude Code の auto memory: 見つからない")
     for f in mem:
         text = read(f)
@@ -347,7 +379,7 @@ def main():
         p("```")
 
     p("")
-    tops = sorted({f.rstrip("/").split("/")[0] for f in files})
+    tops = sorted({f.rstrip("/").split("/")[0] for f in files + ignored})
     p("## そのほか（ルートにある名前だけ）: " + " ".join(tops))
 
     text = "\n".join(out) + "\n"

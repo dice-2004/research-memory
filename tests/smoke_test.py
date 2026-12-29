@@ -230,7 +230,8 @@ def main():
         os.rename(os.path.join(old, "research-memory.json"), os.path.join(old, ".research-memory.json"))
         for rel, text in (("AGENTS.md", "\nLOCALRULE\n"), ("MEMORY.md", "\nSECRETCONTENT\n"),
                           (".claude/settings.local.json", '{"permissions": {"allow": ["Bash(tok-SECRET)"]}}'),
-                          (".claude/worktrees/x/AGENTS.md", "WTNOTE\n"), ("docs/extra.md", "# 追加の資料\n本文\n")):
+                          (".claude/worktrees/x/AGENTS.md", "WTNOTE\n"), ("docs/extra.md", "# 追加の資料\n本文\n"),
+                          ("docs/datasets.md", "\n```bash\n# export TOKEN=tok-FENCE\n```\n")):
             os.makedirs(os.path.dirname(os.path.join(old, rel)), exist_ok=True)
             with open(os.path.join(old, rel), "a") as f:
                 f.write(text)
@@ -251,8 +252,8 @@ def main():
         check("template_diff.py: タグが無くても、履歴から template_version の版を探して比べる",
               p.returncode == 0 and "履歴から探した" in o and "+LOCALRULE" in mine and "NEWRULE" not in mine, o[:1500])
         check("template_diff.py: テンプレート側の変更（版の間）も出す", "+NEWRULE" in theirs, agents[-800:])
-        check("template_diff.py: 研究の中身・設定の値・worktrees/ は出さない",
-              all(x not in o for x in ("SECRETCONTENT", "tok-SECRET", "WTNOTE")) and "キー permissions" in o)
+        check("template_diff.py: 研究の中身・設定の値・コードブロックの # 行・worktrees/ は出さない",
+              all(x not in o for x in ("SECRETCONTENT", "tok-SECRET", "WTNOTE", "tok-FENCE")) and "キー permissions" in o)
         check("template_diff.py: テンプレートに無い docs/ のファイルを見出し付きで出す", "docs/extra.md: 追加の資料" in o)
         st = subprocess.run(["git", "status", "--porcelain"], cwd=old, capture_output=True, text=True).stdout
         check("template_diff.py: 研究リポジトリには何も書かない", st == "", st)
