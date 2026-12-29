@@ -9,6 +9,11 @@
       "name": "research-memory",
       "source": "./plugins/research-memory",
       "description": "研究の記憶をセッションをまたいで失わないための hooks と Skills"
+    },
+    {
+      "name": "multi-clone",
+      "source": "./plugins/multi-clone",
+      "description": "同じリポジトリの clone を複数並べて1つのセッションで使うための hooks と Skills（単独でも、research-memory と一緒でも使える）"
     }
   ]
 }

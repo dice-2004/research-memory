@@ -54,14 +54,23 @@ def find_root(data):
     MEMORY.md と logs/ の両方があるディレクトリだけを研究プロジェクトとみなす。
     これにより、プラグインが有効でも無関係なリポジトリでは何もしない。
     """
-    cwd = data.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
-    top = run_git(["rev-parse", "--show-toplevel"], cwd)
-    root = top.strip() if top else cwd
-    if os.path.isfile(os.path.join(root, "MEMORY.md")) and os.path.isdir(
-        os.path.join(root, "logs")
-    ):
-        return root
-    return None
+    # 起動時のプロジェクトのフォルダを優先する。Claude が追加ディレクトリやサブフォルダに
+    # cd しても、記憶の基準（MEMORY.md・logs/・状態）が途中で切り替わらないようにするため
+    cwd = os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or os.getcwd()
+    root = git_toplevel(cwd)
+    return root if is_research_root(root) else None
+
+
+def git_toplevel(path):
+    top = run_git(["rev-parse", "--show-toplevel"], path)
+    return top.strip() if top else path
+
+
+def is_research_root(path):
+    """MEMORY.md と logs/ の両方があるディレクトリか。"""
+    return bool(path) and os.path.isfile(os.path.join(path, "MEMORY.md")) and os.path.isdir(
+        os.path.join(path, "logs")
+    )
 
 
 def load_config(root):

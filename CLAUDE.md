@@ -21,15 +21,20 @@ plugins/research-memory/
   scripts/                                 hook のスクリプト（標準ライブラリのみ、Python 3.9+）
     common.py session_start.py stop_check.py pre_compact.py guard_memory.py record_edit.py
   skills/
-    research-init/   初期設定とアップグレード（templates/ が研究リポジトリに配るファイル）
-    research-log/    logs/YYYY-MM-DD.md への記録と MEMORY.md の更新
+    research-init/   初期設定とアップグレード（templates/ が研究リポジトリに配るファイル、scripts/template_diff.py がテンプレートとの差分を出す）
+    research-log/    logs/YYYY-MM-DD.md への記録と MEMORY.md の更新、docs/feedback.md（ユーザーの指摘・好み）への記録
     meeting-note/    ミーティング・ゼミの記録
     experiment/      実験の計画・実行・報告
     lit-check/       最新情報の単発確認
     literature/      体系的な文献調査（scripts/: fetch_bibtex / build_index / check_papers、references/）
     personal-note/   自分の理解用の個人ノート（Obsidian、呼んだときだけ。templates/ が書式の見本）
   THIRD_PARTY_NOTICES.md                   claude-scholar（MIT）の出典
+plugins/multi-clone/                       拡張: clone を複数並べて1セッションで使う（単独でも動く。README.md あり）
+  hooks/hooks.json                         SessionStart / PreToolUse
+  scripts/                                 common.py session_start.py guard.py
+  skills/                                  clone-init（設定と規則の書き換え案）/ branch-number / measure
 tests/smoke_test.py                        動作確認（後述）
+tests/multi_clone_test.py                  multi-clone の動作確認
 docs/dev/history.md                        開発の経緯・決定・却下・未解決・やりたいこと
 ```
 
@@ -41,8 +46,10 @@ docs/dev/history.md                        開発の経緯・決定・却下・�
 - 見積もりを聞かれたら、実行せずに推測で答える（推測と明記）。
 - このリポジトリでは、変更をコミットして `main` に push してよい（ユーザー了承済み）。研究リポジトリ側（vitcore-loco）は逆で、コミットもプッシュも依頼されるまでしない。
 - ユーザーが研究リポジトリの差分やファイルを貼ってくれたら、**研究固有でない部分だけ**をテンプレートに取り込む（逆輸入）。研究の中身は取り込まない。
+- 逆輸入の差分は、研究リポジトリで `template_diff.py` を実行してもらって受け取る（コマンドは README.md の「更新と逆輸入」）。出力の「研究側の変更」から汎用の部分を選び、「テンプレート側の変更」（版の間にテンプレートで変えた分）は差し引いて考える。
 
 ### 版とタグ
+- multi-clone の版は `plugins/multi-clone/.claude-plugin/plugin.json` だけで管理する（研究リポジトリに配るテンプレートの版はない）。
 - 変更を出すたびに版を上げる。`plugins/research-memory/.claude-plugin/plugin.json` の `version` と、`plugins/research-memory/skills/research-init/templates/research-memory.json` の `template_version` を**同じ値**にする（`tests/smoke_test.py` が確かめる）。
 - 版のタグ（`vX.Y.Z`、注釈付き）は、アップグレード時の差分の一覧に使う。**クラウドの作業環境からはタグを push できない**（プロキシに拒否される）ので、push 後にユーザーへ次を伝える:
   `cd ~/research-memory-marketplace && git pull && git tag -a vX.Y.Z <commit> -m "X.Y.Z" && git push origin vX.Y.Z`、その後 Claude Code で `/reload-plugins`、研究リポジトリで `/research-memory:research-init`。
@@ -60,8 +67,8 @@ docs/dev/history.md                        開発の経緯・決定・却下・�
 ### 試験
 - 変更したら必ず実行する:
   ```bash
-  python3 tests/smoke_test.py
-  claude plugin validate . && claude plugin validate plugins/research-memory
+  python3 tests/smoke_test.py && python3 tests/multi_clone_test.py
+  claude plugin validate . && claude plugin validate plugins/research-memory && claude plugin validate plugins/multi-clone
   ```
 - hook や文献スクリプトの挙動を変えたら、`tests/smoke_test.py` に項目を足す。
 - 実際の Claude Code のセッションでしか確かめられないもの（下の「未検証」）は、ユーザーに確かめ方を伝える。
@@ -82,9 +89,12 @@ docs/dev/history.md                        開発の経緯・決定・却下・�
 
 ## 現状（最終確認: 2026-12-29）
 
-- 版: main は 0.3.9。下書き PR が 0.4.0（PR 2: union の廃止・multi-clone）〜0.4.3（個人ノートの `personal-note` Skill）まで並行している。マージの順に版の行がぶつかるので、後の PR で直す。0.3.9 は vitcore-loco からの逆輸入の第3弾（タグ v0.3.7〜v0.3.9 は未付与の可能性あり。0.3.8 で Claude Code の作業場所を「ユーザーと同じフォルダ・同じブランチ」に変更し、worktree 方式は廃止）。タグ v0.3.0〜v0.3.6 はユーザーがサーバーで付けて GitHub に push 済み（clone したら `git fetch --tags` で取れる）。
+- 0.4.1（ユーザーの指摘・好みの記録 `docs/feedback.md`）を下書き PR で作成中（2026-12-29）。0.4.0（PR 2）の上に積んでいる。
+- 0.4.2（自分の理解用の個人ノート `personal-note` Skill）を下書き PR 4 で作成中（2026-12-29）。0.4.1（PR 3）の上に積んでいる。
+- 版: 0.4.0（ログの merge=union の廃止、hook の基準を CLAUDE_PROJECT_DIR 優先に、テンプレートとの差分を出す template_diff.py。2026-12-21〜29、PR 2 でマージ待ち）。0.3.9 は vitcore-loco からの逆輸入の第3弾（タグ v0.3.7〜v0.4.0 は未付与の可能性あり。0.3.8 で Claude Code の作業場所を「ユーザーと同じフォルダ・同じブランチ」に変更し、worktree 方式は廃止）。タグ v0.3.0〜v0.3.6 はユーザーがサーバーで付けて GitHub に push 済み（clone したら `git fetch --tags` で取れる）。
 - Europa の `~/research-memory-marketplace` はこのリポジトリの clone。プラグインはこのフォルダから直接読み込まれる（`/reload-plugins` の表示で確認済み）。アップグレード時のタグを使った差分も、Europa で動いた（v0.3.1→v0.3.4）。
 - vitcore-loco は template_version 0.3.6（2026-12-16 時点、exp/011 の作業中）。`chore/002_update-research-memory` は MR で master にマージ済み（2026-11-01 16:05 にユーザーから完了の連絡）。マージ後の `docs/experiments.md` の 002 の状態の更新は、vitcore-loco の次のブランチ exp/003 の最初の作業（vitcore-loco の MEMORY.md に記載済み）。
+- multi-clone 0.1.0（2026-12-21 新設）。research-memory の拡張だが、research-memory を変えずに単独でも動く。research-memory との連携は「clone に MEMORY.md と logs/ があるか」で判定し、プラグイン同士は直接つながらない。
 - 古くなりやすいので、この節は作業のたびに確かめて日付を更新する。
 
 ## 未検証（実際のセッションでしか確かめられないもの）
@@ -94,3 +104,5 @@ docs/dev/history.md                        開発の経緯・決定・却下・�
 - `personal-note` Skill で作ったノートが、Obsidian で崩れずに読めるか（callout・wikilink・図の埋め込み）。結果ノートの書式が実際のノートに合うか。
 - Claude Code の auto mode や Projects の「Work locally」スレッドで、PreToolUse の承認（MEMORY.md）が確認を出すか。
 - PostToolUse（record_edit.py）の印が、実際のセッションで期待どおりに付くか。
+- Stop の AI 判定の (f)（ユーザーの指摘・好みが `docs/feedback.md` に未記録）が、応答の文面だけで拾えるか（0.4.1）。
+- multi-clone 全体（実際のセッションでは未確認）。特に、`--add-dir` で加えた B への編集・コマンドで A の hook が呼ばれること（公式ドキュメントの「matcher はツール名で判定」「cwd は Claude の cd に追従、CLAUDE_PROJECT_DIR は起動フォルダのまま」からの推測）。

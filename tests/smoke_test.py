@@ -28,10 +28,12 @@ def check(name, ok, detail=""):
     print(("PASS " if ok else "FAIL ") + name + ("" if ok or not detail else f"\n     {detail}"))
 
 
-def hook(script, payload, cwd=None):
+def hook(script, payload, cwd=None, env=None):
+    e = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}
+    e.update(env or {})
     p = subprocess.run(
         [sys.executable, os.path.join(SCRIPTS, script)],
-        input=json.dumps(payload), capture_output=True, text=True, cwd=cwd, timeout=30,
+        input=json.dumps(payload), capture_output=True, text=True, cwd=cwd, timeout=30, env=e,
     )
     return p.returncode, p.stdout, p.stderr
 
@@ -41,8 +43,8 @@ def git(repo, *args):
                    check=True, capture_output=True)
 
 
-def make_repo(base):
-    repo = os.path.join(base, "repo")
+def make_repo(base, name="repo"):
+    repo = os.path.join(base, name)
     shutil.copytree(TEMPLATES, repo)
     os.rename(os.path.join(repo, "research-memory.json"), os.path.join(repo, ".research-memory.json"))
     os.makedirs(os.path.join(repo, "src"))
@@ -102,6 +104,57 @@ def main():
         _, out, _ = hook("session_start.py", {"cwd": repo, "source": "startup"})
         check("SessionStart: 版が記録されていなければ通知する", "template version not recorded" in out)
 
+        # 1b. docs/feedback.md の「様子見」の行
+        fb_head = "under observation (docs/feedback.md"
+        check("SessionStart: テンプレートのままの feedback.md では何も渡さない", fb_head not in out, out[:800])
+        fb = os.path.join(repo, "docs", "feedback.md")
+        with open(fb, encoding="utf-8") as f:
+            fb_orig = f.read()
+        table = fb_orig[: fb_orig.index("| <YYYY-MM-DD>")]
+        pre = "| 状態 | 意味 |\n|---|---|\n| 様子見 | 前の表の行 |\n\n"
+        with open(fb, "w", encoding="utf-8") as f:
+            f.write(pre + table
+                    + "| 2026-12-01 | 結論から書く `a\\|b` | （未確認） | 最初の行に結論 | 様子見 | — |\n"
+                    + "| 2026-12-02 | 見積もりで実行しない | 時間がかかる | 推測で答える | ルール化済み（AGENTS.md §4） | — |\n"
+                    + "| 2026-12-03 | 表は使わない | （未確認） | 箇条書き | 取り下げ | — |\n"
+                    + "| 2026-12-04 | 飾り付きの状態 | （未確認） | 対応 | `様子見` | — |\n"
+                    + "| 2026-12-05 | grep x | head の形を使う | （未確認） | 対応 | **様子見（ルール化は見送り 2026-12-06）** | — |\n"
+                    + "| 2026-12-07 | 長い行" + "い" * 400 + "末尾 | （未確認） | 対応 | 様子見 | — |\n"
+                    + "\n## メモ\n\n| 日付 | 状態 |\n|---|---|\n| 2026-12-08 | 様子見 後ろの表の行 |\n")
+        _, out, _ = hook("session_start.py", {"cwd": repo, "source": "startup"})
+        check("SessionStart: feedback.md の「様子見」の行を渡す",
+              fb_head in out and "結論から書く `a\\|b`" in out and "| 日付 |" in out, out[-2000:])
+        check("SessionStart: 「ルール化済み」「取り下げ」の行は渡さない",
+              "見積もりで実行しない" not in out and "表は使わない" not in out, out[-2000:])
+        check("SessionStart: 状態の欄の飾り（` や **）と、\\| にしていない | があっても拾う",
+              "飾り付きの状態" in out and "grep x | head" in out, out[-2000:])
+        check("SessionStart: 一覧より前の表・後ろの表の行は拾わない",
+              "前の表の行" not in out and "後ろの表の行" not in out, out[-2000:])
+        check("SessionStart: 長い行は切り詰める", "長い行" in out and "末尾" not in out, out[-2000:])
+        with open(fb, "w", encoding="utf-8") as f:
+            f.write(table + "".join(
+                f"| 2026-12-{i:02d} | 指摘その{i:02d}{'あ' * 60} | （未確認） | 対応{i:02d} | 様子見 | — |\n"
+                for i in range(1, 21)))
+        _, out, _ = hook("session_start.py", {"cwd": repo, "source": "startup"})
+        check("SessionStart: 「様子見」が多いと新しい行を優先し、見直しを促す",
+              "指摘その20" in out and "指摘その01" not in out and "not shown" in out
+              and "There are 20 様子見 rows" in out, out[-2500:])
+        mem = os.path.join(repo, "MEMORY.md")
+        with open(mem, encoding="utf-8") as f:
+            mem_orig = f.read()
+        with open(mem, "w", encoding="utf-8") as f:
+            f.write(mem_orig + "\n" + "う" * (5900 - len(mem_orig)) + "\n")
+        _, out, _ = hook("session_start.py", {"cwd": repo, "source": "compact"})
+        check("SessionStart: MEMORY.md が長くても、「様子見」の行で末尾（圧縮後の案内）を押し出さない",
+              "The context was compacted" in out and "様子見" in out and "Output truncated" not in out
+              and "There are 20" not in out, f"{len(out)} chars\n{out[-800:]}")
+        with open(mem, "w", encoding="utf-8") as f:
+            f.write(mem_orig)
+        os.remove(fb)
+        rc, out, err = hook("session_start.py", {"cwd": repo, "source": "startup"})
+        check("SessionStart: feedback.md がなくても動く", rc == 0 and fb_head not in out, err)
+        git(repo, "checkout", "-q", "docs/feedback.md")
+
         # 2. PostToolUse（エージェントの編集の記録）と git status の印
         with open(os.path.join(repo, "src", "a.py"), "a") as f:
             f.write("agent\n")
@@ -142,6 +195,13 @@ def main():
         _, out, _ = hook("guard_memory.py", {"cwd": repo, "tool_name": "Bash",
                                              "tool_input": {"command": "echo x >> MEMORY.md"}})
         check("PreToolUse: Bash での MEMORY.md への書き込みも承認を求める", '"ask"' in out, out)
+
+        # 4b. hook の基準は CLAUDE_PROJECT_DIR を優先する（cd しても切り替わらない）
+        other = make_repo(base, "other_repo")
+        _, out, _ = hook("guard_memory.py", {"cwd": other, "tool_name": "Edit",
+                                             "tool_input": {"file_path": os.path.join(repo, "MEMORY.md")}},
+                         env={"CLAUDE_PROJECT_DIR": repo})
+        check("hook の基準: cwd が別のリポジトリでも CLAUDE_PROJECT_DIR を優先する", '"ask"' in out, out)
 
         # 5. PreCompact（会話の控え）
         tr = os.path.join(base, "transcript.jsonl")
@@ -211,6 +271,72 @@ def main():
               "リンク先 ../papers/%E6" not in p.stdout, p.stdout[-500:])
         git(repo, "checkout", "-q", "docs/literature/overview.md")
         os.remove(os.path.join(repo, "docs", "papers", "日本語.md"))
+
+        # 8. テンプレートとの差分（research-init の template_diff.py）
+        td = os.path.join(PLUGIN, "skills", "research-init", "scripts", "template_diff.py")
+        fresh = make_repo(base, "td_fresh")
+        p = subprocess.run([sys.executable, td, "--root", fresh], capture_output=True, text=True)
+        check("template_diff.py: 同じ版で手を加えていなければ差分なし",
+              p.returncode == 0 and "今のプラグインと同じ版" in p.stdout and "### 研究側の変更" not in p.stdout,
+              p.stdout[:500] + p.stderr)
+
+        mk = os.path.join(base, "mk")
+        rinit = os.path.join(mk, "plugins", "research-memory", "skills", "research-init")
+        shutil.copytree(os.path.join(PLUGIN, "skills", "research-init"), rinit,
+                        ignore=shutil.ignore_patterns("__pycache__"))
+        os.makedirs(os.path.join(mk, "plugins", "research-memory", ".claude-plugin"))
+
+        def setver(v):
+            with open(os.path.join(mk, "plugins", "research-memory", ".claude-plugin", "plugin.json"), "w") as f:
+                json.dump({"name": "research-memory", "version": v}, f)
+            tj = os.path.join(rinit, "templates", "research-memory.json")
+            with open(tj) as f:
+                d = json.load(f)
+            d["template_version"] = v
+            with open(tj, "w") as f:
+                json.dump(d, f, indent=2, ensure_ascii=False)
+
+        setver("9.0.0")
+        git(mk, "init", "-q")
+        git(mk, "add", "-A")
+        git(mk, "commit", "-qm", "9.0.0")
+        first = subprocess.run(["git", "rev-parse", "HEAD"], cwd=mk, capture_output=True, text=True).stdout.strip()
+        old = os.path.join(base, "td_old")
+        shutil.copytree(os.path.join(rinit, "templates"), old)
+        os.rename(os.path.join(old, "research-memory.json"), os.path.join(old, ".research-memory.json"))
+        for rel, text in (("AGENTS.md", "\nLOCALRULE\n"), ("MEMORY.md", "\nSECRETCONTENT\n"),
+                          (".claude/settings.local.json", '{"permissions": {"allow": ["Bash(tok-SECRET)"]}}'),
+                          (".claude/worktrees/x/AGENTS.md", "WTNOTE\n"), ("docs/extra.md", "# 追加の資料\n本文\n"),
+                          ("docs/datasets.md", "\n```bash\n# export TOKEN=tok-FENCE\n```\n")):
+            os.makedirs(os.path.dirname(os.path.join(old, rel)), exist_ok=True)
+            with open(os.path.join(old, rel), "a") as f:
+                f.write(text)
+        git(old, "init", "-q")
+        git(old, "add", "-A")
+        git(old, "commit", "-qm", "init")
+        with open(os.path.join(rinit, "templates", "AGENTS.md"), "a") as f:
+            f.write("\nNEWRULE\n")
+        setver("9.1.0")
+        git(mk, "commit", "-qam", "9.1.0")
+        out_md = os.path.join(base, "td_out", "diff.md")
+        p = subprocess.run([sys.executable, os.path.join(rinit, "scripts", "template_diff.py"), "--root", old, "-o", out_md],
+                           capture_output=True, text=True)
+        with open(out_md, encoding="utf-8") as f:
+            o = f.read()
+        agents = o.split("## AGENTS.md", 1)[-1].split("\n## ", 1)[0]
+        mine, _, theirs = agents.partition("### テンプレート側の変更")
+        check("template_diff.py: タグが無くても、履歴から template_version の版を探して比べる",
+              p.returncode == 0 and "履歴から探した" in o and "+LOCALRULE" in mine and "NEWRULE" not in mine, o[:1500])
+        check("template_diff.py: テンプレート側の変更（版の間）も出す", "+NEWRULE" in theirs, agents[-800:])
+        check("template_diff.py: 研究の中身・設定の値・コードブロックの # 行・worktrees/ は出さない",
+              all(x not in o for x in ("SECRETCONTENT", "tok-SECRET", "WTNOTE", "tok-FENCE")) and "キー permissions" in o)
+        check("template_diff.py: テンプレートに無い docs/ のファイルを見出し付きで出す", "docs/extra.md: 追加の資料" in o)
+        st = subprocess.run(["git", "status", "--porcelain"], cwd=old, capture_output=True, text=True).stdout
+        check("template_diff.py: 研究リポジトリには何も書かない", st == "", st)
+        git(mk, "tag", "v9.0.0", first)
+        p = subprocess.run([sys.executable, os.path.join(rinit, "scripts", "template_diff.py"), "--root", old],
+                           capture_output=True, text=True)
+        check("template_diff.py: タグ v<版> があればそれを使う", "（タグ v9.0.0" in p.stdout, p.stdout[:600])
 
         # 7. 研究リポジトリでない場所では何もしない
         other = os.path.join(base, "other")

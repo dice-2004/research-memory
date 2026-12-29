@@ -18,7 +18,7 @@ Write the following in 1–3 lines and agree on it with the user before starting
 
 Get the user's confirmation before long or expensive runs (roughly over 1 hour, or long GPU occupation). Run a smoke test first on small data with few epochs.
 
-If `docs/how_to_run.md` exists, it is the authoritative run procedure: follow its pre-run checks, run steps, and post-run recording exactly, and do not improvise a different way of running.
+If `docs/how_to_run.md` exists, it is the authoritative run procedure: follow its pre-run checks, run steps, and post-run recording exactly, and do not improvise a different way of running. When a run hits a problem with the environment or commands and you find the fix, propose adding one line (症状・原因・直し方) to its 「注意」 section.
 
 ## 2. Experiment IDs and branches
 
