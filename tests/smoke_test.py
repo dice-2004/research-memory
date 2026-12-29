@@ -196,6 +196,71 @@ def main():
         git(repo, "checkout", "-q", "docs/literature/overview.md")
         os.remove(os.path.join(repo, "docs", "papers", "日本語.md"))
 
+        # 8. テンプレートとの差分（research-init の template_diff.py）
+        td = os.path.join(PLUGIN, "skills", "research-init", "scripts", "template_diff.py")
+        fresh = make_repo(base, "td_fresh")
+        p = subprocess.run([sys.executable, td, "--root", fresh], capture_output=True, text=True)
+        check("template_diff.py: 同じ版で手を加えていなければ差分なし",
+              p.returncode == 0 and "今のプラグインと同じ版" in p.stdout and "### 研究側の変更" not in p.stdout,
+              p.stdout[:500] + p.stderr)
+
+        mk = os.path.join(base, "mk")
+        rinit = os.path.join(mk, "plugins", "research-memory", "skills", "research-init")
+        shutil.copytree(os.path.join(PLUGIN, "skills", "research-init"), rinit,
+                        ignore=shutil.ignore_patterns("__pycache__"))
+        os.makedirs(os.path.join(mk, "plugins", "research-memory", ".claude-plugin"))
+
+        def setver(v):
+            with open(os.path.join(mk, "plugins", "research-memory", ".claude-plugin", "plugin.json"), "w") as f:
+                json.dump({"name": "research-memory", "version": v}, f)
+            tj = os.path.join(rinit, "templates", "research-memory.json")
+            with open(tj) as f:
+                d = json.load(f)
+            d["template_version"] = v
+            with open(tj, "w") as f:
+                json.dump(d, f, indent=2, ensure_ascii=False)
+
+        setver("9.0.0")
+        git(mk, "init", "-q")
+        git(mk, "add", "-A")
+        git(mk, "commit", "-qm", "9.0.0")
+        first = subprocess.run(["git", "rev-parse", "HEAD"], cwd=mk, capture_output=True, text=True).stdout.strip()
+        old = os.path.join(base, "td_old")
+        shutil.copytree(os.path.join(rinit, "templates"), old)
+        os.rename(os.path.join(old, "research-memory.json"), os.path.join(old, ".research-memory.json"))
+        for rel, text in (("AGENTS.md", "\nLOCALRULE\n"), ("MEMORY.md", "\nSECRETCONTENT\n"),
+                          (".claude/settings.local.json", '{"permissions": {"allow": ["Bash(tok-SECRET)"]}}'),
+                          (".claude/worktrees/x/AGENTS.md", "WTNOTE\n"), ("docs/extra.md", "# 追加の資料\n本文\n")):
+            os.makedirs(os.path.dirname(os.path.join(old, rel)), exist_ok=True)
+            with open(os.path.join(old, rel), "a") as f:
+                f.write(text)
+        git(old, "init", "-q")
+        git(old, "add", "-A")
+        git(old, "commit", "-qm", "init")
+        with open(os.path.join(rinit, "templates", "AGENTS.md"), "a") as f:
+            f.write("\nNEWRULE\n")
+        setver("9.1.0")
+        git(mk, "commit", "-qam", "9.1.0")
+        out_md = os.path.join(base, "td_out", "diff.md")
+        p = subprocess.run([sys.executable, os.path.join(rinit, "scripts", "template_diff.py"), "--root", old, "-o", out_md],
+                           capture_output=True, text=True)
+        with open(out_md, encoding="utf-8") as f:
+            o = f.read()
+        agents = o.split("## AGENTS.md", 1)[-1].split("\n## ", 1)[0]
+        mine, _, theirs = agents.partition("### テンプレート側の変更")
+        check("template_diff.py: タグが無くても、履歴から template_version の版を探して比べる",
+              p.returncode == 0 and "履歴から探した" in o and "+LOCALRULE" in mine and "NEWRULE" not in mine, o[:1500])
+        check("template_diff.py: テンプレート側の変更（版の間）も出す", "+NEWRULE" in theirs, agents[-800:])
+        check("template_diff.py: 研究の中身・設定の値・worktrees/ は出さない",
+              all(x not in o for x in ("SECRETCONTENT", "tok-SECRET", "WTNOTE")) and "キー permissions" in o)
+        check("template_diff.py: テンプレートに無い docs/ のファイルを見出し付きで出す", "docs/extra.md: 追加の資料" in o)
+        st = subprocess.run(["git", "status", "--porcelain"], cwd=old, capture_output=True, text=True).stdout
+        check("template_diff.py: 研究リポジトリには何も書かない", st == "", st)
+        git(mk, "tag", "v9.0.0", first)
+        p = subprocess.run([sys.executable, os.path.join(rinit, "scripts", "template_diff.py"), "--root", old],
+                           capture_output=True, text=True)
+        check("template_diff.py: タグ v<版> があればそれを使う", "（タグ v9.0.0" in p.stdout, p.stdout[:600])
+
         # 7. 研究リポジトリでない場所では何もしない
         other = os.path.join(base, "other")
         os.makedirs(other)

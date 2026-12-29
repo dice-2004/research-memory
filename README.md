@@ -55,6 +55,14 @@ claude plugin install research-memory@research-tools --scope local
 
 サーバー上でプラグインを直したときは、その場でコミットして push してください。どこを直したかは `git diff` で確認できます。
 
+研究リポジトリで育てたルールをテンプレートに取り込む（逆輸入）ときは、研究リポジトリのルートで次を実行し、出力をプラグインの開発の場に貼ってください。テンプレート（そのリポジトリの `template_version` の版）との差分を、ルールのファイル（AGENTS.md・CLAUDE.md・CONTRIBUTING.md など）は全文、研究の中身のファイル（MEMORY.md・docs/ の多く）は見出しなどの構成だけで出します。読むだけで、研究リポジトリは何も変えません。
+
+```bash
+python3 ~/research-memory-marketplace/plugins/research-memory/skills/research-init/scripts/template_diff.py -o /tmp/rm-diff.md
+```
+
+貼る前に、秘密や個人的な内容が入っていないか確かめてください。`.claude/` の JSON はキーだけ出ますが、`.claude/` の .md と Claude Code の auto memory は全文が出ます。
+
 インストール後、VS Code の Claude Code パネルで次を確かめてください。
 
 - `/plugins` を開き、research-memory が有効になっている
@@ -87,7 +95,7 @@ Claude Code で `/reload-plugins` を実行します（開いているセッシ�
 
 1. 作業ツリーをきれいにする（記録や設定の未コミットの変更をコミットしておく）。`CONTRIBUTING.md` の決まりがあれば、更新用のブランチを作る（例: `chore/NNN_update-research-memory`）。
 2. Claude Code で `/research-memory:research-init` を実行する。既存のリポジトリでは**アップグレード**として動き、次の順に進む。
-   - 前回の版（`.research-memory.json` の `template_version`）から、テンプレートの何が変わったかを一覧にする
+   - 差分を出すスクリプト（`template_diff.py`、上の「更新と逆輸入」と同じもの）で、前回の版（`.research-memory.json` の `template_version`）からテンプレートの何が変わったかと、このリポジトリで何を変えたかを、ファイルごとに並べて出す。差分は機械的に出し、Claude はそれをもとに取り込むものを提案する
    - 足りないファイルだけを追加する（既存のファイルは上書きしない）
    - ファイルごとに「テンプレートにあって、このリポジトリにない汎用の部分」を示すので、取り込むものを選ぶ。研究固有の内容は残る。あなたの決めたことと食い違う変更は、両方を見せて尋ねる
    - Claude Code の auto memory にだけある運用ルールがないかを確かめる
@@ -99,7 +107,7 @@ Claude Code で `/reload-plugins` を実行します（開いているセッシ�
 ### 版を上げる側（プラグインを直す人）がすること
 
 - `plugins/research-memory/.claude-plugin/plugin.json` の `version` と、`templates/research-memory.json` の `template_version` を同じ版に上げる
-- コミットに版のタグを付けて push する: `git tag -a v<版> -m "<変更の要約>" && git push origin main --tags`（アップグレード時の差分の一覧は、このタグを使って作られる）
+- コミットに版のタグを付けて push する: `git tag -a v<版> -m "<変更の要約>" && git push origin main --tags`（アップグレード時の差分は、このタグの版と比べて作られる。タグが無いときは、テンプレートの履歴からその版の最後のコミットを探す）
 
 ## ログの形式
 
