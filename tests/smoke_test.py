@@ -6,6 +6,7 @@
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -17,6 +18,7 @@ PLUGIN = os.path.join(ROOT, "plugins", "research-memory")
 SCRIPTS = os.path.join(PLUGIN, "scripts")
 LIT = os.path.join(PLUGIN, "skills", "literature", "scripts")
 TEMPLATES = os.path.join(PLUGIN, "skills", "research-init", "templates")
+NOTE_SKILL = os.path.join(PLUGIN, "skills", "personal-note")
 
 results = []
 
@@ -59,6 +61,29 @@ def main():
     with open(os.path.join(TEMPLATES, "research-memory.json")) as f:
         tver = json.load(f).get("template_version")
     check("plugin.json の version と template_version が同じ", pver == tver, f"{pver} != {tver}")
+
+    # 0b. personal-note Skill（個人ノート）
+    with open(os.path.join(NOTE_SKILL, "SKILL.md"), encoding="utf-8") as f:
+        skill = f.read()
+    front = skill.split("---")[1]
+    check("personal-note: 呼んだときだけ動く（disable-model-invocation）", "disable-model-invocation: true" in front)
+    tdir = os.path.join(NOTE_SKILL, "templates")
+    have = set(os.listdir(tdir))
+    named = set(re.findall(r"`([a-z]+\.md)`", skill))
+    check("personal-note: SKILL.md が挙げる見本と templates/ のファイルが一致", named == have, f"{sorted(named)} != {sorted(have)}")
+    with open(os.path.join(tdir, "result.md"), encoding="utf-8") as f:
+        tpl_heads = [l.rstrip() for l in f if l.startswith("## ")]
+    skill_heads = re.findall(r"`(## \d\. [^`]+)`", skill)
+    check("personal-note: 結果ノートの節が SKILL.md と見本で同じ順", tpl_heads == skill_heads, f"{tpl_heads} != {skill_heads}")
+    with open(os.path.join(TEMPLATES, "research-memory.json")) as f:
+        check("設定の見本に personal_notes_dir がある", "personal_notes_dir" in json.load(f))
+    wl = []
+    for d, _, fs in os.walk(TEMPLATES):
+        for n in fs:
+            with open(os.path.join(d, n), encoding="utf-8") as f:
+                if "[[" in f.read():
+                    wl.append(n)
+    check("研究リポジトリに配るテンプレートは wikilink を使わない（GitLab で読むため）", not wl, str(wl))
 
     base = tempfile.mkdtemp(prefix="rm-smoke-")
     try:

@@ -8,7 +8,7 @@
 
 | もの | 中身 |
 |---|---|
-| `~/research-memory-marketplace/`（登録に使ったフォルダ） | Skills（`research-log` / `meeting-note` / `lit-check` / `literature` / `experiment` / `research-init`）と hooks のスクリプト（`scripts/*.py`） |
+| `~/research-memory-marketplace/`（登録に使ったフォルダ） | Skills（`research-log` / `meeting-note` / `lit-check` / `literature` / `experiment` / `research-init` / `personal-note`）と hooks のスクリプト（`scripts/*.py`） |
 
 - Claude Code が、登録したプラグインからこれらを読み込みます。研究リポジトリの中には Skills も scripts も置かれません。
 - 登録に使ったフォルダは削除・移動しないでください。
@@ -45,6 +45,7 @@ your-research-repo/
 ### リポジトリ内だが GitLab に上がらないもの
 
 - `.claude/settings.local.json`: `--scope local` でインストールしたときに作られる
+- `.local/obsidian/`（`personal_notes_dir` で変更可）: 自分の理解用の個人ノート（`personal-note` Skill）。Git の管理外にします（無視されていなければ、Skill が `.git/info/exclude` への追加を提案します）
 - `.git/research-memory/`: hooks の状態（`state.json`。エージェントが編集したファイルの記録を含む）と、圧縮直前の会話の控え（`transcripts/`、14日で自動削除）
 
 ## 2. 1日の流れ（会話のしかた）
@@ -70,6 +71,7 @@ your-research-repo/
 | 研究ギャップを整理する | 「今読んだ論文から研究ギャップを整理して」 | `literature` Skill（`docs/literature/gaps.md`。追うかどうかはあなたが判断） |
 | ミーティング内容を記録 | `/research-memory:meeting-note` に続けてメモを貼る | `meeting-note` Skill（決定・指示・助言・保留に分類して記録） |
 | 判断の経緯を残す | 「A案をやめてB案にする。理由は…」 | `research-log` Skill（ログに記録し、MEMORY.md の更新を提案） |
+| 自分の理解用のノートを作る | `/research-memory:personal-note exp-003 の結果` | `personal-note` Skill（呼んだときだけ。下の「個人ノート」） |
 | 自分でコードを直した | そのまま話しかける | 変更を検出して、Claude が意図を尋ね、回答をログに記録 |
 
 ### 記録漏れの防止（自動）
@@ -102,8 +104,21 @@ your-research-repo/
 - **出典**: ノートには DOI・arXiv・URL のどれか、実際に読んだ PDF の URL（arXiv は版番号つき）、数値や主張の論文内の場所（表・節）を必ず書きます。総括や比較表の記述は、根拠のノートへのリンクと場所を付けます。
 - **確認**: 調査の区切りで `check_papers.py` を実行し、書式の崩れ、出典の抜け、BibTeX の抜け、切れたリンク、古い目次、弱い根拠への依存を検出します。
 - **Zotero**: 任意です。Zotero の MCP サーバーを接続していれば、書誌情報と全文の取得元に使います。ライブラリの変更は事前に確認します。
-- **Obsidian**: 今は使いません。ノートは通常の Markdown リンクと YAML の frontmatter で書いているので、将来、リポジトリのフォルダを vault として開けばそのまま読めます。
+- **Obsidian**: 文献のノート（`docs/papers/`）は GitLab で読むので、通常の Markdown リンクと YAML の frontmatter で書きます（wikilink は使いません）。リポジトリのフォルダを vault として開いても読めます。Obsidian 前提の書き方は、下の個人ノートだけです。
 - **論文の文章は書きません**。関連研究の節の下書きなどは作りません。
+
+## 個人ノート（personal-note Skill）
+
+自分の理解のためのノートを Obsidian で読む形で作ります。研究の記録（MEMORY.md・logs/・docs/）とは別物で、**記録の写し**です。
+
+- **呼び方**: `/research-memory:personal-note <作るノート>`。例: 「exp-003 の結果」「readme.md の解説」「用語集に〇〇を足す」「索引を直す」「結果ノートの書式をそろえる」。Claude が自分から使うことはありません。
+- **保存先**: `.research-memory.json` の `personal_notes_dir`（既定 `.local/obsidian`）。Git の管理外に置きます。
+- **種類**: 索引（`00_索引.md`）・用語集（`05_用語集.md`）・結果（`exp-NNN_結果_<名前>.md`）・検討・調査・資料の解説。書式の見本は `plugins/research-memory/skills/personal-note/templates/` にあります。
+- **結果ノートの書式は1つ**: 一言でいうと → 1. 何をしたか・なぜ → 2. 結果 → 3. 分かったこと（推測を含む）→ 4. 成果と状態 → 5. 次（未決定）。表は、行が条件、列が対象（並びは索引の「書き方の決まり」の順）と平均です。
+- **詳しく書く**: 結果だけでなく、何をしたか・なぜか・それはどういうものかを、前提と具体例から説明します。
+- **数値**: すべて元の記録（`docs/results.md` と原本のファイル、ログの日時）から写し、出典を付けます。ノートで計算した値は「（ノートで計算）」と書きます。
+- **根拠にしない**: ノートを研究判断や数値の根拠として引用しません。ノートと記録が食い違ったら記録が正しく、ノートを直します。
+- ノートの間のリンクは wikilink（`[[ノート名]]`）、リポジトリのファイルはパスを書くだけ（vault の外なのでリンクにしない）です。
 
 プラグインを更新したら、研究リポジトリで `/research-memory:research-init` をもう一度実行してください（アップグレード）。足りないファイルが追加され、既存のファイルについてはテンプレートの変更点がファイルごとに示されるので、取り込むものを選びます。研究固有の内容は上書きされません。手順の全体は `README.md` の「新しい版に更新する」にあります。
 
@@ -115,6 +130,7 @@ your-research-repo/
 | `timezone` | `Asia/Tokyo` | ログの日付を決めるタイムゾーン（サーバーが UTC でも日本時間で日付を切る） |
 | `memory_max_chars` | `6000` | セッション開始時に読み込ませる MEMORY.md の最大文字数 |
 | `transcript_retention_days` | `14` | 圧縮直前の会話の控えを残す日数 |
+| `personal_notes_dir` | `.local/obsidian` | 個人ノート（`personal-note` Skill）の保存先。リポジトリのルートからの相対パス |
 | `template_version` | （初期設定・アップグレード時に記録） | このリポジトリのファイルがどの版のテンプレートに合わせてあるか。プラグインより古いと、セッション開始時に知らされる |
 
 ## 5. うまく動かないとき

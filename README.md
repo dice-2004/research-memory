@@ -7,7 +7,7 @@
 | 層 | 中身 | 役割 |
 |---|---|---|
 | ルール | `AGENTS.md`（研究リポジトリに置く） | 必ず守ることと、いつ何を使うか |
-| 手順 | Skills: `research-log` / `meeting-note` / `lit-check` / `literature` / `experiment` / `research-init` | 記録・調査・文献管理・実験のやり方 |
+| 手順 | Skills: `research-log` / `meeting-note` / `lit-check` / `literature` / `experiment` / `research-init` / `personal-note` | 記録・調査・文献管理・実験のやり方、自分の理解用のノート |
 | 強制 | hooks（下表） | 読み込み・記録漏れ防止・承認制 |
 
 | hook | いつ | 何をするか |
@@ -110,6 +110,7 @@ Claude Code で `/reload-plugins` を実行します（開いているセッシ�
 ふだんは何もしなくても、記録が必要な場面で hooks が促します。手動で呼ぶ場合:
 
 - ミーティング・ゼミの内容を記録: `/research-memory:meeting-note <メモを貼り付け>`
+- 自分の理解用のノート（Obsidian）を作る: `/research-memory:personal-note <作るノート>`（この Skill は呼んだときだけ動きます）
 - その他の Skill もエージェントが場面に応じて使います（AGENTS.md の「いつ何を使うか」）
 
 ## 運用ルール（決めたこと）
