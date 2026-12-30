@@ -17,8 +17,9 @@
 | 起動時に、サブの clone の当日のログの目次を表示し、サブの記録はサブの logs/ に書かせる | － | ○ |
 | サブの clone の MEMORY.md の編集で承認を求める | － | ○ |
 | サブの clone にだけある、未記録の archive タグを知らせる | － | ○ |
+| サブの clone の作業の記録漏れを、サブの logs/ と比べて検出し、Claude の編集に印を付ける（research-memory 0.4.3 以上の hook が、この設定ファイルを読んで行う） | － | ○ |
 
-research-memory と一緒かどうかは、その clone に `MEMORY.md` と `logs/` があるかで判断します（research-memory の hook と同じ条件です）。
+research-memory と一緒かどうかは、その clone に `MEMORY.md` と `logs/` があるかで判断します（research-memory の hook と同じ条件です）。research-memory 0.4.3 以上は、この設定ファイルの `clones` を読んで、ログ・編集の印・記録漏れの検出を clone ごとに行います（ログはブランチごとのものなので）。MEMORY.md はセッションのルートの clone だけで更新します。
 
 ## 導入
 
@@ -52,7 +53,7 @@ hook は、プラグインを有効にしたプロジェクト（A）で起動�
 ## 限界
 
 - Bash の判定は、コマンドの文字列から大まかに推定しています（cd の先・`git -C`・パスらしい引数を見る）。変数や別のスクリプトの中で clone を触る場合は見逃します。確認が多すぎる・少なすぎるときは `heavy_commands` を調整してください。
-- research-memory の Stop hook の機械的な記録漏れの検出は、セッションのルート（A）の `watch` しか見ません。B のコード変更での記録は、起動時の指示と Stop の AI 判定が頼りです。
+- research-memory 0.4.2 以前と一緒に使うと、記録漏れの検出と編集の印はセッションのルート（A）だけです。
 - 設定ファイルが壊れていると保護は外れます（起動時に知らせます）。
 
 ## 未検証

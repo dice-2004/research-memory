@@ -4,13 +4,26 @@
 SessionStart で「エージェントの変更か、ユーザーの変更か」を見分けるために、
 編集したファイルの相対パスと、編集直後の更新時刻を .git/research-memory/state.json に残す。
 （Bash での変更は記録されない。）
+clone を複数並べて使うとき（multi-clone の設定があるとき）は、編集したファイルがある clone の
+.git/research-memory/state.json に残す（研究の記録は clone・ブランチごとのものなので）。
 """
 import os
 import sys
 from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(__file__))
-from common import find_root, load_config, load_state, mtime, now, read_input, save_state, state_lock  # noqa: E402
+from common import (  # noqa: E402
+    find_root,
+    load_config,
+    load_state,
+    mtime,
+    now,
+    read_input,
+    root_of,
+    save_state,
+    state_lock,
+    sub_roots,
+)
 
 FILE_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 MAX_ENTRIES = 500
@@ -27,7 +40,11 @@ def main():
     path = ti.get("file_path") or ti.get("notebook_path")
     if not path:
         return 0
-    abs_path = os.path.realpath(path if os.path.isabs(path) else os.path.join(root, path))
+    abs_path = os.path.realpath(path if os.path.isabs(path) else os.path.join(data.get("cwd") or root, path))
+    # 編集したファイルが入っている clone（1つの clone だけで使うときはセッションのルートだけ）
+    root = root_of(abs_path, [root, *sub_roots(root)])
+    if not root:
+        return 0
     real_root = os.path.realpath(root)
     if not abs_path.startswith(real_root + os.sep):
         return 0

@@ -225,6 +225,59 @@ def main():
                          env={"CLAUDE_PROJECT_DIR": repo})
         check("hook の基準: cwd が別のリポジトリでも CLAUDE_PROJECT_DIR を優先する", '"ask"' in out, out)
 
+        # 4c. clone を複数並べて使うとき（multi-clone の設定）: ログ・編集の印・記録漏れの検出は clone ごと
+        _, out, _ = hook("session_start.py", {"cwd": repo, "source": "startup"})
+        check("複数 clone: 設定がなければほかの clone の節を出さない", "Other clones" not in out)
+        A = make_repo(base, "A")
+        B = os.path.join(base, "B")
+        subprocess.run(["git", "clone", "-q", A, B], check=True, capture_output=True)
+        with open(os.path.join(A, ".multi-clone.local.json"), "w") as f:
+            json.dump({"clones": {"A": ".", "B": "../B"}}, f)
+        envA = {"CLAUDE_PROJECT_DIR": A}
+        with open(os.path.join(B, "src", "a.py"), "a") as f:
+            f.write("user, before the session\n")
+        _, out, _ = hook("session_start.py", {"cwd": A, "source": "startup"}, env=envA)
+        sub = out.split("Other clones in this session", 1)[-1] if "Other clones in this session" in out else ""
+        m = re.search(re.escape(os.path.join(B, "logs")) + r"/\d{4}-\d{2}-\d{2}\.md", sub)
+        check("複数 clone: 起動時に、ほかの clone の今日のログファイルを絶対パスで出す", bool(m), out[-900:])
+        check("複数 clone: ほかの clone の未コミットの変更も出す", " M src/a.py" in sub, sub)
+        _, out, _ = hook("stop_check.py", {"cwd": A}, env=envA)
+        check("複数 clone: 起動前からあった B の変更では止めない", out.strip() == "", out)
+        time.sleep(1.1)
+        with open(os.path.join(B, "src", "a.py"), "a") as f:
+            f.write("agent in B\n")
+        hook("record_edit.py", {"cwd": B, "tool_name": "Edit",
+                                "tool_input": {"file_path": os.path.join(B, "src", "a.py")}}, env=envA)
+        st_b = os.path.join(B, ".git", "research-memory", "state.json")
+        st_a = os.path.join(A, ".git", "research-memory", "state.json")
+        with open(st_b) as f:
+            edits_b = json.load(f).get("agent_edits", {})
+        with open(st_a) as f:
+            edits_a = json.load(f).get("agent_edits", {})
+        check("複数 clone: B の編集は B の状態に記録し、A には記録しない",
+              "src/a.py" in edits_b and "src/a.py" not in edits_a, f"{edits_b} / {edits_a}")
+        _, out, _ = hook("session_start.py", {"cwd": A, "source": "startup"}, env=envA)
+        check("複数 clone: B の未コミットの変更に [agent …] の印が付く", " M src/a.py  [agent " in out.split("Other clones", 1)[-1], out[-900:])
+        time.sleep(1.1)
+        with open(os.path.join(B, "src", "a.py"), "a") as f:
+            f.write("agent in B again\n")
+        time.sleep(1.1)
+        with open(os.path.join(A, os.path.relpath(m.group(0), B) if m else "logs/x.md"), "w") as f:
+            f.write("# A のログ\n")
+        _, out, _ = hook("stop_check.py", {"cwd": B}, env=envA)
+        check("複数 clone: A のログを書いても、B の変更は B のログと比べて止める（B のログのパスを示す）",
+              '"block"' in out and bool(m) and m.group(0) in out, out)
+        _, out, _ = hook("stop_check.py", {"cwd": B}, env=envA)
+        check("複数 clone: 同じ変更では2回止めない", out.strip() == "", out)
+        time.sleep(1.1)
+        with open(os.path.join(B, "src", "a.py"), "a") as f:
+            f.write("agent in B, third\n")
+        time.sleep(1.1)
+        with open(m.group(0) if m else os.path.join(B, "logs", "x.md"), "w") as f:
+            f.write("# B のログ\n")
+        _, out, _ = hook("stop_check.py", {"cwd": A}, env=envA)
+        check("複数 clone: B のログが B の変更より新しければ止めない", out.strip() == "", out)
+
         # 5. PreCompact（会話の控え）
         tr = os.path.join(base, "transcript.jsonl")
         with open(tr, "w") as f:

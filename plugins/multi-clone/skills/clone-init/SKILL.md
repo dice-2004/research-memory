@@ -25,16 +25,16 @@ Nothing is changed without the user's approval. Talk to the user in Japanese.
 
 Repositories often have rules written for a single folder (e.g. "Claude and the user work in the same folder and branch", "check `pwd` and the branch at session start", "the user does not edit while Claude works"). Adapt them for several clones:
 
-1. Read `AGENTS.md`, `CONTRIBUTING.md` and `CLAUDE.md` (those that exist) and list the rules that assume a single folder.
-2. Propose adding the section in `${CLAUDE_SKILL_DIR}/templates/rules.md` (Japanese) to the file where the repository keeps working rules (CONTRIBUTING.md if it exists, otherwise AGENTS.md or CLAUDE.md), and, if AGENTS.md has a session-start checklist row, a one-line pointer to it. Fill in the `<...>` parts with the user.
-3. Do **not** delete the existing single-folder rules: add one line to them saying the multi-clone section takes priority while several clones are used. This keeps template upgrades of other tools (e.g. research-memory's research-init) from fighting with these rules.
-4. Show each change as a short before/after and apply only what the user approves. Do not commit unless asked.
+1. Read `AGENTS.md`, `CONTRIBUTING.md` and `CLAUDE.md` (those that exist) and list the rules that assume a single folder. Rules that already cover several clones need no change: research-memory 0.4.3 or later templates do (「Claude Code との作業場所」 in CONTRIBUTING.md mentions clones). If the repository uses research-memory with an older template version, suggest updating its rules with `/research-memory:research-init` first.
+2. Propose adding the section in `${CLAUDE_SKILL_DIR}/templates/rules.md` (Japanese) to the file where the repository keeps working rules (CONTRIBUTING.md if it exists, otherwise AGENTS.md or CLAUDE.md), leaving out items the existing rules already state, and, if AGENTS.md has a session-start checklist row, a one-line pointer to it. Fill in the `<...>` parts with the user.
+3. Do **not** delete existing rules that still assume a single folder: add one line to them saying the multi-clone section takes priority while several clones are used. This keeps template upgrades of other tools from fighting with these rules.
+4. Show each change as a short before/after and apply only what the user approves. Do not commit unless asked. Run this step while no measurement is recorded: the hooks block edits in a clone being measured.
 
 ## 3. With research-memory
 
 If the clones have `MEMORY.md` and `logs/` (research-memory), also tell the user:
 - MEMORY.md is updated only in the session root. Editing a sub clone's MEMORY.md asks for approval.
-- Records about work in a sub clone go to that clone's `logs/`; the session start shows its branch and today's log.
+- Records about work in a sub clone go to that clone's `logs/` (a log belongs to its branch); the session start shows its branch and today's log. With research-memory 0.4.3 or later, its hooks also mark Claude's edits and check for missing records in each clone.
 - When both branches wrote the same day's log, the merge conflicts; resolve it by keeping both blocks in time order (research-log Skill).
 
 ## 4. Finish

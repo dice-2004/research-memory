@@ -18,6 +18,7 @@ from common import (  # noqa: E402
     run_git,
     save_state,
     state_lock,
+    sub_roots,
     today_log_rel,
 )
 
@@ -27,6 +28,14 @@ FEEDBACK_MAX_CHARS = 1500  # 「様子見」の行に使う文字数の上限
 FEEDBACK_FIXED_CHARS = 900  # 「様子見」の節の説明文・見出しの行・省略と見直しの案内に取っておく文字数
 FEEDBACK_ROW_CHARS = 300  # 1行あたりの上限
 FEEDBACK_REVIEW_AT = 15  # 「様子見」がこれ以上あれば見直しを提案させる
+SUB_STATUS_LINES = 15  # ほかの clone ごとに出す未コミットの変更の行数
+MARK_NOTE = (
+    "[agent ...] = edited by the agent's file tools at that time and unchanged since. "
+    "[agent ..., changed since] = the agent edited it, then something else changed it. "
+    "Lines without a mark were not edited by the agent's file tools: they may be the user's changes, "
+    "or the agent's shell commands (check 「変更したファイル・コード」 in recent logs). "
+    "For changes that are not the agent's, do not guess the intent: ask the user, and record the answer in the log."
+)
 
 
 def toc_of(path, limit=40):
@@ -191,14 +200,18 @@ def main():
 
     # Stop hook の基準点: セッション開始前の変更は対象外にする
     # （開始前の変更は記録済みか、ユーザーの変更として下の git status で意図を確認する）
+    # clone を複数並べて使うとき（multi-clone の設定があるとき）は、ほかの clone も同じように扱う
+    subs = sub_roots(root)
     if data.get("source") != "compact":
-        watch = [w for w in cfg.get("watch", []) if os.path.exists(os.path.join(root, w))]
-        if watch:
-            changed = newest_change(root, watch)[0]
-            with state_lock(root):
-                st = load_state(root)
-                st["last_notified_change"] = max(st.get("last_notified_change", 0.0), changed)
-                save_state(root, st)
+        for r in [root, *subs]:
+            rcfg = cfg if r == root else load_config(r)
+            watch = [w for w in rcfg.get("watch", []) if os.path.exists(os.path.join(r, w))]
+            if watch:
+                changed = newest_change(r, watch)[0]
+                with state_lock(r):
+                    st = load_state(r)
+                    st["last_notified_change"] = max(st.get("last_notified_change", 0.0), changed)
+                    save_state(r, st)
 
     out.append("# research-memory: research project memory (loaded automatically)")
     today_rel = today_log_rel(cfg)
@@ -265,19 +278,39 @@ def main():
         out.extend(lines[:30])
         if len(lines) > 30:
             out.append(f"... and {len(lines) - 30} more")
-        out.append(
-            "[agent ...] = edited by the agent's file tools at that time and unchanged since. "
-            "[agent ..., changed since] = the agent edited it, then something else changed it. "
-            "Lines without a mark were not edited by the agent's file tools: they may be the user's changes, "
-            "or the agent's shell commands (check 「変更したファイル・コード」 in recent logs). "
-            "For changes that are not the agent's, do not guess the intent: ask the user, and record the answer in the log."
-        )
+        out.append(MARK_NOTE)
     elif status is not None:
         annotate_status(root, [])  # 作業ツリーがきれいなら、編集の記録を消す
     log = run_git(["log", "-5", "--format=%h %ad %s", "--date=short"], root)
     if log and log.strip():
         out.append("\n## Recent commits")
         out.append(log.strip())
+
+    # 4b. ほかの clone（multi-clone）: ログの置き場所と未コミットの変更。ログはブランチごとのもの
+    if subs:
+        out.append("\n## Other clones in this session (multi-clone settings)")
+        out.append(
+            "Each clone keeps its own logs/ (a log belongs to its branch). Record work done in a clone (its code changes, "
+            "experiments, measurements) in that clone's log, using the absolute path below (research-log Skill, section 2). "
+            "MEMORY.md is maintained only in the session root. Logs are not merged automatically."
+        )
+        sub_changes = False
+        for r in subs:
+            rlog = os.path.join(r, today_log_rel(load_config(r)))
+            state = "exists" if os.path.isfile(rlog) else "not created yet"
+            out.append(f"- {r}: today's log file {rlog} ({state})")
+            rstatus = git_status(r)
+            if rstatus:
+                rlines = annotate_status(r, rstatus)
+                out.append("  Uncommitted changes (git status):")
+                out.extend("  " + l for l in rlines[:SUB_STATUS_LINES])
+                if len(rlines) > SUB_STATUS_LINES:
+                    out.append(f"  ... and {len(rlines) - SUB_STATUS_LINES} more")
+                sub_changes = True
+            elif rstatus is not None:
+                annotate_status(r, [])
+        if sub_changes and not status:  # 印の説明は1回だけ（上で出していなければ）
+            out.append(MARK_NOTE)
 
     # 5. コンテキスト圧縮の直後
     if data.get("source") == "compact":
