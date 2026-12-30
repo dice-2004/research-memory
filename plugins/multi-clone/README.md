@@ -17,7 +17,7 @@
 | 起動時に、サブの clone の当日のログの目次を表示し、サブの記録はサブの logs/ に書かせる | － | ○ |
 | サブの clone の MEMORY.md の編集で承認を求める | － | ○ |
 | サブの clone にだけある、未記録の archive タグを知らせる | － | ○ |
-| サブの clone の作業の記録漏れを、サブの logs/ と比べて検出し、Claude の編集に印を付ける（research-memory 0.4.3 以上の hook が、この設定ファイルを読んで行う） | － | ○ |
+| サブの clone での Claude の編集に印を付け、記録漏れをサブの logs/ と比べて検出する（research-memory 0.4.3 以上の hook が、この設定ファイルを読んで行う。サブは Claude がファイル編集ツールで変えたときだけ対象。ユーザーの作業では止めない） | － | ○ |
 
 research-memory と一緒かどうかは、その clone に `MEMORY.md` と `logs/` があるかで判断します（research-memory の hook と同じ条件です）。research-memory 0.4.3 以上は、この設定ファイルの `clones` を読んで、ログ・編集の印・記録漏れの検出を clone ごとに行います（ログはブランチごとのものなので）。MEMORY.md はセッションのルートの clone だけで更新します。
 
@@ -60,3 +60,4 @@ hook は、プラグインを有効にしたプロジェクト（A）で起動�
 
 - 実際の Claude Code のセッションでの動作（試験は hook のスクリプトを直接動かしたものだけ）。特に、`--add-dir` で加えた B への編集・コマンドで、A の hook が呼ばれること（公式ドキュメントの記述からの推測）。
 - Skill のスクリプトの実行（Bash）に `CLAUDE_PROJECT_DIR` が渡るかは未確認のため、Skill では `--root` でセッションのルートを渡しています。
+- research-memory 0.4.3 との連携（サブの clone のログの表示・編集の印・記録漏れの検出）も、hook のスクリプトを直接動かす試験だけです。Claude が Bash だけでサブのコードを変えた場合は、記録漏れの検出の対象になりません。

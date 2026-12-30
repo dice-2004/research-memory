@@ -42,7 +42,7 @@
 - 1ブランチ1目的（実験なら1仮説）。複数の実験を混ぜない
 - 節目（中間発表・卒論提出・論文投稿など）はブランチではなく**タグ**で固定する（下の「タグ」）
 - **ブランチは一切削除しない**（マージ後も、不採用でも残す。MR のマージ時の「ブランチを削除」は外す。Claude Code が誤って作った使い捨てのブランチ（`worktree-bridge-*` など）だけは例外）。マージしたら [docs/experiments.md](docs/experiments.md) の「状態」を更新する
-- 不採用の実験も、記録（ログ・docs/）を残すために、採用した実験と同じく MR（PR）で `<master / main>` にマージする。結果をログと [docs/experiments.md](docs/experiments.md) に残し、不採用の印が要るときは `archive/` タグを付ける（ブランチはそのまま残す）
+- 不採用の実験も、採用した実験と同じく MR（PR）で `<master / main>` にマージする。結果をログと [docs/experiments.md](docs/experiments.md) に残し、不採用の印が要るときは `archive/` タグを付ける（ブランチはそのまま残す）
 - 研究テーマが複数になったらスコープを入れてよい（例: `exp/<テーマ>/007_int8-ptq`）
 
 ## Claude Code との作業場所

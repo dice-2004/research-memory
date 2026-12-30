@@ -42,12 +42,24 @@ def main():
         return 0
     abs_path = os.path.realpath(path if os.path.isabs(path) else os.path.join(data.get("cwd") or root, path))
     # 編集したファイルが入っている clone（1つの clone だけで使うときはセッションのルートだけ）
+    session_root = root
     root = root_of(abs_path, [root, *sub_roots(root)])
     if not root:
         return 0
+    try:
+        record(root, abs_path)
+    except Exception:
+        if root == session_root:
+            raise
+        # ほかの clone の .git に書けないときは記録しない（セッションのルートの動作は変えない）
+    return 0
+
+
+def record(root, abs_path):
+    """abs_path の相対パスと今の更新時刻を root の state.json の agent_edits に残す。"""
     real_root = os.path.realpath(root)
     if not abs_path.startswith(real_root + os.sep):
-        return 0
+        return
     rel = os.path.relpath(abs_path, real_root).replace(os.sep, "/")
 
     with state_lock(root):
@@ -63,7 +75,6 @@ def main():
                 del edits[k]
         state["agent_edits"] = edits
         save_state(root, state)
-    return 0
 
 
 if __name__ == "__main__":

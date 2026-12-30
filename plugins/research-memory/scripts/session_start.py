@@ -204,19 +204,26 @@ def main():
     subs = sub_roots(root)
     if data.get("source") != "compact":
         for r in [root, *subs]:
-            rcfg = cfg if r == root else load_config(r)
-            watch = [w for w in rcfg.get("watch", []) if os.path.exists(os.path.join(r, w))]
-            if watch:
-                changed = newest_change(r, watch)[0]
-                with state_lock(r):
-                    st = load_state(r)
-                    st["last_notified_change"] = max(st.get("last_notified_change", 0.0), changed)
-                    save_state(r, st)
+            try:
+                rcfg = cfg if r == root else load_config(r)
+                watch = [w for w in rcfg.get("watch", []) if os.path.exists(os.path.join(r, w))]
+                if watch:
+                    changed = newest_change(r, watch)[0]
+                    with state_lock(r):
+                        st = load_state(r)
+                        st["last_notified_change"] = max(st.get("last_notified_change", 0.0), changed)
+                        save_state(r, st)
+            except Exception:
+                if r == root:
+                    raise
+                # ほかの clone の失敗（.git に書けないなど）で、セッションのルートの読み込みを止めない
 
     out.append("# research-memory: research project memory (loaded automatically)")
     today_rel = today_log_rel(cfg)
+    # clone を複数使うときは、どの clone のログか取り違えないよう絶対パスで渡す
+    shown = os.path.join(root, today_rel) if subs else today_rel
     out.append(
-        f"Today's log file (今日のログファイル): {today_rel} (time zone {cfg['timezone']}). "
+        f"Today's log file (今日のログファイル): {shown} (time zone {cfg['timezone']}). "
         "Follow the research-log Skill when recording. Write all records in Japanese."
     )
 
@@ -286,32 +293,6 @@ def main():
         out.append("\n## Recent commits")
         out.append(log.strip())
 
-    # 4b. ほかの clone（multi-clone）: ログの置き場所と未コミットの変更。ログはブランチごとのもの
-    if subs:
-        out.append("\n## Other clones in this session (multi-clone settings)")
-        out.append(
-            "Each clone keeps its own logs/ (a log belongs to its branch). Record work done in a clone (its code changes, "
-            "experiments, measurements) in that clone's log, using the absolute path below (research-log Skill, section 2). "
-            "MEMORY.md is maintained only in the session root. Logs are not merged automatically."
-        )
-        sub_changes = False
-        for r in subs:
-            rlog = os.path.join(r, today_log_rel(load_config(r)))
-            state = "exists" if os.path.isfile(rlog) else "not created yet"
-            out.append(f"- {r}: today's log file {rlog} ({state})")
-            rstatus = git_status(r)
-            if rstatus:
-                rlines = annotate_status(r, rstatus)
-                out.append("  Uncommitted changes (git status):")
-                out.extend("  " + l for l in rlines[:SUB_STATUS_LINES])
-                if len(rlines) > SUB_STATUS_LINES:
-                    out.append(f"  ... and {len(rlines) - SUB_STATUS_LINES} more")
-                sub_changes = True
-            elif rstatus is not None:
-                annotate_status(r, [])
-        if sub_changes and not status:  # 印の説明は1回だけ（上で出していなければ）
-            out.append(MARK_NOTE)
-
     # 5. コンテキスト圧縮の直後
     if data.get("source") == "compact":
         st = load_state(root)
@@ -325,6 +306,35 @@ def main():
             "and are not yet in the log, read the saved transcript as needed and record them with the research-log Skill."
         )
         out.append(msg)
+
+    # 5b. ほかの clone（multi-clone）: ログの置き場所と未コミットの変更。ログはブランチごとのもの
+    if subs:
+        out.append("\n## Other clones in this session (multi-clone settings)")
+        out.append(
+            "Each clone keeps its own logs/ (a log belongs to its branch). Record work done in a clone (its code changes, "
+            "experiments, measurements) in that clone's log, using the absolute path below (research-log Skill, section 2). "
+            "MEMORY.md is maintained only in the session root. Logs are not merged automatically."
+        )
+        sub_changes = False
+        for r in subs:
+            rlog = os.path.join(r, today_log_rel(load_config(r)))
+            exists = "exists" if os.path.isfile(rlog) else "not created yet"
+            out.append(f"- {r}: today's log file {rlog} ({exists})")
+            try:
+                rstatus = git_status(r)
+                if rstatus:
+                    rlines = annotate_status(r, rstatus)
+                    out.append("  Uncommitted changes (git status):")
+                    out.extend("  " + l for l in rlines[:SUB_STATUS_LINES])
+                    if len(rlines) > SUB_STATUS_LINES:
+                        out.append(f"  ... and {len(rlines) - SUB_STATUS_LINES} more")
+                    sub_changes = True
+                elif rstatus is not None:
+                    annotate_status(r, [])
+            except Exception:
+                out.append("  (could not read this clone's state)")
+        if sub_changes and not status:  # 印の説明は1回だけ（上で出していなければ）
+            out.append(MARK_NOTE)
 
     # 6. 指摘・好み: 出力の上限から、ほかの部分と説明文の分を引いた残りで行を選ぶ
     room = MAX_TOTAL - len("\n".join(out)) - FEEDBACK_FIXED_CHARS

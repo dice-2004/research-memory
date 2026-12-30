@@ -258,25 +258,64 @@ def main():
               "src/a.py" in edits_b and "src/a.py" not in edits_a, f"{edits_b} / {edits_a}")
         _, out, _ = hook("session_start.py", {"cwd": A, "source": "startup"}, env=envA)
         check("複数 clone: B の未コミットの変更に [agent …] の印が付く", " M src/a.py  [agent " in out.split("Other clones", 1)[-1], out[-900:])
+        def edit_b(text):
+            time.sleep(1.1)
+            with open(os.path.join(B, "src", "a.py"), "a") as f:
+                f.write(text)
+            hook("record_edit.py", {"cwd": B, "tool_name": "Edit",
+                                    "tool_input": {"file_path": os.path.join(B, "src", "a.py")}}, env=envA)
+
+        b_log = m.group(0) if m else os.path.join(B, "logs", "x.md")
+        a_log = os.path.join(A, os.path.relpath(b_log, B))
+        edit_b("agent in B again\n")
         time.sleep(1.1)
-        with open(os.path.join(B, "src", "a.py"), "a") as f:
-            f.write("agent in B again\n")
-        time.sleep(1.1)
-        with open(os.path.join(A, os.path.relpath(m.group(0), B) if m else "logs/x.md"), "w") as f:
+        with open(a_log, "w") as f:
             f.write("# A のログ\n")
         _, out, _ = hook("stop_check.py", {"cwd": B}, env=envA)
         check("複数 clone: A のログを書いても、B の変更は B のログと比べて止める（B のログのパスを示す）",
-              '"block"' in out and bool(m) and m.group(0) in out, out)
+              '"block"' in out and b_log in out, out)
         _, out, _ = hook("stop_check.py", {"cwd": B}, env=envA)
         check("複数 clone: 同じ変更では2回止めない", out.strip() == "", out)
         time.sleep(1.1)
         with open(os.path.join(B, "src", "a.py"), "a") as f:
-            f.write("agent in B, third\n")
+            f.write("user in B (Claude is not working there)\n")
+        _, out, _ = hook("stop_check.py", {"cwd": A}, env=envA)
+        check("複数 clone: Claude が編集していない B の変更（ユーザーの作業）では止めない", out.strip() == "", out)
+        edit_b("agent in B, third\n")
         time.sleep(1.1)
-        with open(m.group(0) if m else os.path.join(B, "logs", "x.md"), "w") as f:
+        with open(b_log, "w") as f:
             f.write("# B のログ\n")
         _, out, _ = hook("stop_check.py", {"cwd": A}, env=envA)
         check("複数 clone: B のログが B の変更より新しければ止めない", out.strip() == "", out)
+        time.sleep(1.1)
+        with open(os.path.join(A, "src", "a.py"), "a") as f:
+            f.write("change in A\n")
+        _, out, _ = hook("stop_check.py", {"cwd": A}, env=envA)
+        check("複数 clone: A だけの変更でも、A のログを絶対パスで示す", '"block"' in out and a_log in out, out)
+        time.sleep(1.1)
+        with open(os.path.join(A, "src", "a.py"), "a") as f:
+            f.write("change in A again\n")
+        edit_b("agent in B, fourth\n")
+        _, out, _ = hook("stop_check.py", {"cwd": A}, env=envA)
+        check("複数 clone: A と B の両方に漏れがあれば、1つの理由に両方のログを並べる",
+              out.count('"decision": "block"') == 1 and a_log in out and b_log in out, out)
+        bstate = os.path.join(B, ".git", "research-memory")
+        shutil.rmtree(bstate)
+        with open(bstate, "w") as f:
+            f.write("not a directory\n")
+        rc, out, err = hook("session_start.py", {"cwd": A, "source": "startup"}, env=envA)
+        check("複数 clone: B の状態が読み書きできなくても、A の起動時の読み込みは動く",
+              rc == 0 and "MEMORY.md (current state" in out, err[-400:])
+        time.sleep(1.1)
+        with open(os.path.join(A, "src", "a.py"), "a") as f:
+            f.write("change in A, third\n")
+        rc, out, err = hook("stop_check.py", {"cwd": A}, env=envA)
+        check("複数 clone: B の状態が壊れていても、A の記録漏れの検出は動く", rc == 0 and '"block"' in out, err[-400:])
+        with open(os.path.join(A, ".multi-clone.local.json"), "w") as f:
+            json.dump({"clones": ["A", "B"]}, f)
+        rc, out, err = hook("session_start.py", {"cwd": A, "source": "startup"}, env=envA)
+        check("複数 clone: 設定の形が違っても落ちず、ほかの clone の節を出さない",
+              rc == 0 and "Other clones" not in out, err[-400:])
 
         # 5. PreCompact（会話の控え）
         tr = os.path.join(base, "transcript.jsonl")
