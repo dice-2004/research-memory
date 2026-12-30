@@ -42,17 +42,17 @@
 - 1ブランチ1目的（実験なら1仮説）。複数の実験を混ぜない
 - 節目（中間発表・卒論提出・論文投稿など）はブランチではなく**タグ**で固定する（下の「タグ」）
 - **ブランチは一切削除しない**（マージ後も、不採用でも残す。MR のマージ時の「ブランチを削除」は外す。Claude Code が誤って作った使い捨てのブランチ（`worktree-bridge-*` など）だけは例外）。マージしたら [docs/experiments.md](docs/experiments.md) の「状態」を更新する
-- 不採用の実験は、結果をログと [docs/experiments.md](docs/experiments.md) に残し、`archive/` タグを付ける（ブランチはそのまま残す）
+- 不採用の実験も、採用した実験と同じく MR（PR）で `<master / main>` にマージする。結果をログと [docs/experiments.md](docs/experiments.md) に残し、不採用の印が要るときは `archive/` タグを付ける（ブランチはそのまま残す）
 - 研究テーマが複数になったらスコープを入れてよい（例: `exp/<テーマ>/007_int8-ptq`）
 
 ## Claude Code との作業場所
 
-Claude Code（remote-control を含む）は、ユーザーと**同じフォルダ（このリポジトリのメインのフォルダ）・同じブランチ**で作業する（worktree 方式は使わない）。
+Claude Code（remote-control を含む）は、ユーザーと**同じフォルダ（このリポジトリのメインのフォルダ）・同じブランチ**で作業する（worktree 方式は使わない）。同じリポジトリの clone を複数並べて1つのセッションで使うとき（multi-clone）は、clone ごとに別のブランチにし、Claude はそれぞれの clone のフォルダで、その clone のブランチの上で作業する（セッションはメインの clone で起動し、ほかの clone は `--add-dir` で加える）。
 
 - remote-control は `--spawn same-dir` で起動する。`--spawn worktree` にすると、セッションごとに worktree と使い捨てのブランチ `worktree-bridge-cse_<ID>` が作られ、取り違えの元になる。
-- **セッションの最初**に、Claude が `pwd` と `git branch --show-current` で、メインのフォルダの規則どおりのブランチにいるかを確かめる。worktree の中や `worktree-bridge-*` の上にいたら、作業の前にユーザーに伝える。
-- **ブランチは Claude が用意する**。新しい作業では、最新の `<master / main>` から規則どおりの名前で作る（名前は Claude が案を出し、ユーザーが確認する）。[docs/experiments.md](docs/experiments.md) に1行足す。
-- **Claude の作業中は、ユーザーはファイルの編集とブランチの切り替えをしない**（見るのはよい）。同じフォルダを同時に触ると変更がぶつかるため。
+- **セッションの最初**と、**別の clone に移って作業する前**に、Claude がそのフォルダで `pwd` と `git branch --show-current` を実行し、規則どおりのブランチにいるかを確かめる。worktree の中や `worktree-bridge-*` の上にいたら、作業の前にユーザーに伝える。同じブランチを2つの clone で開かない。
+- **ブランチは Claude が用意する**。新しい作業では、最新の `<master / main>` から規則どおりの名前で作る（名前は Claude が案を出し、ユーザーが確認する。clone を複数使うときは、すべての clone と origin を見て番号を決める）。[docs/experiments.md](docs/experiments.md) に1行足す。
+- **Claude が作業しているフォルダ（clone）では、ユーザーはファイルの編集とブランチの切り替えをしない**（見るのはよい）。同じフォルダを同時に触ると変更がぶつかるため。Claude が触っていない clone は、ユーザーが自由に使ってよい。
 - 誤って作られた worktree と使い捨てのブランチは消してよい。消す前に、未保存の変更がないこと、中のコミットが規則どおりのブランチに入っていることを確かめる。
 
 ## タグ

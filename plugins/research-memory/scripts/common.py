@@ -73,6 +73,52 @@ def is_research_root(path):
     )
 
 
+# multi-clone プラグインの設定（同じリポジトリの clone を複数並べて1つのセッションで使うときの clone の一覧）。
+# 研究の記録はブランチごとのものなので、ログ・編集の印・記録漏れの検出は clone ごとに行う。
+# このファイルがなければ（1つの clone だけで使うときは）何も変わらない。
+CLONES_CONFIG = ".multi-clone.local.json"
+
+
+def sub_roots(root):
+    """同じセッションで使うほかの clone のうち、research-memory で管理しているもののルートの一覧。
+
+    セッションのルートの .multi-clone.local.json の "clones"（名前 → パス。相対パスはルートから）を読む。
+    設定がない・読めない・研究リポジトリでない clone は除く。
+    """
+    try:
+        with open(os.path.join(root, CLONES_CONFIG), encoding="utf-8") as f:
+            clones = json.load(f).get("clones")
+    except Exception:
+        return []
+    if not isinstance(clones, dict):
+        return []
+    out, seen = [], {os.path.realpath(root)}
+    for p in clones.values():
+        if not isinstance(p, str) or not p.strip():
+            continue
+        path = os.path.normpath(os.path.join(root, os.path.expanduser(p.strip())))
+        if not os.path.isdir(path):
+            continue
+        top = git_toplevel(path)
+        real = os.path.realpath(top)
+        if real in seen or not is_research_root(top):
+            continue
+        seen.add(real)
+        out.append(top)
+    return out
+
+
+def root_of(path, roots):
+    """path が入っている研究リポジトリのルート（入れ子なら深いほう）。どれにも入っていなければ None。"""
+    real = os.path.realpath(path)
+    best, best_len = None, -1
+    for r in roots:
+        base = os.path.realpath(r)
+        if (real == base or real.startswith(base + os.sep)) and len(base) > best_len:
+            best, best_len = r, len(base)
+    return best
+
+
 def load_config(root):
     cfg = dict(DEFAULT_CONFIG)
     path = os.path.join(root, ".research-memory.json")

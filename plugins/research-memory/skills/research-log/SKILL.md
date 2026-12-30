@@ -28,6 +28,7 @@ A correction or preference about how you work goes to `docs/feedback.md` (sectio
 ## 2. Log file
 
 - One file per day: `logs/YYYY-MM-DD.md`. Use the "今日のログファイル" given at session start (it uses the configured time zone even if the server clock is UTC).
+- **Several clones in one session (multi-clone).** A log belongs to its branch, so write each block in the log of the clone where the work happened (its code changes, experiments, measurements and results), using the absolute path that the session start lists under "Other clones in this session". Events not tied to one clone's work go to the session root's log. MEMORY.md is updated only in the session root. Logs are never merged automatically; when a merge conflicts, follow 2a.
 - If the file does not exist, create it following the top of `logs/_template.md` (title and the `## 目次` heading).
 - **Never rewrite existing blocks.** Append new blocks at the end of the file.
 - After appending a block, **add one line to the 目次 at the top**: `- [HH:MM 短い要約](#hhmm-短い要約)`
