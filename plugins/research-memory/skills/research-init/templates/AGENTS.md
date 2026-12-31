@@ -37,6 +37,8 @@ docs/experiments.md      実験・ブランチ一覧（ID＝ブランチ番号�
 docs/results.md          結果の索引（実験ごとに最終の表のパス・主な数値・比較相手の出典・確認・ログ）
 docs/decisions.md        MEMORY.md から外した過去の設計判断（アーカイブ）
 docs/feedback.md         ユーザーの指摘・好み（1件1行。「様子見」の行はセッション開始時に渡される）
+docs/memory_rules.md     MEMORY.md の見直し方と、古くなった行の移し先
+.claude/settings.json    操作の許可（取り消せない操作は deny、プッシュ・ブランチの削除・変更を捨てる操作などは ask）
 ```
 
 - 環境: <OS / GPU / Python / uv・conda・Docker など>
@@ -80,12 +82,12 @@ docs/feedback.md         ユーザーの指摘・好み（1件1行。「様子�
 | セッションを始めた・別の clone に移った（作業の前） | そのフォルダで `pwd` と `git branch --show-current` を実行し、メインのフォルダ（worktree ではない）の規則どおりのブランチにいるかを確かめる（Claude とユーザーは同じフォルダ・同じブランチで作業する。clone を複数使うときは clone ごとに別のブランチ）。詳細は `CONTRIBUTING.md` の「Claude Code との作業場所」 |
 | ブランチを作る・名前を決める | `CONTRIBUTING.md` を読み、`docs/experiments.md` に1行足す |
 | 実験の結果が出た | **`docs/results.md` に1行足す**（`docs/how_to_run.md` §4）。`docs/experiments.md` の該当行（状態・結論）と「各ブランチの概要」も更新する。個人ノートを使っているなら、`/research-memory:personal-note` の実行を案内する |
+| MEMORY.md を更新する・見直す（実験が終わった・実験の段階の区切り・5000 文字を超えた） | `docs/memory_rules.md` を読み、節ごとの表のとおりに書き換える・移す（移す・消す前にユーザーの承認を得る） |
 | 結果・数値を探す・引用する（MEMORY.md・報告・発表・卒論） | まず `docs/results.md` を見て、原本（最終の表）のファイルで値を確かめる。どの行から取ったか分かるようにする |
 | 自分の理解用のノート（個人ノート）を作る・直すよう頼まれた | Claude からは呼べない Skill。`/research-memory:personal-note <作るノート>` の実行を案内し、Skill なしでノートを書かない。ノートは記録の写しなので、研究判断や数値の根拠に引用しない |
 | ブランチをマージした・不採用にした | `docs/experiments.md` の該当行（状態）を更新する（ブランチは削除しない） |
 | 区切りがついた・人に見せた/報告した・大きく方針を変える直前・ブランチを不採用にした | **自分の判断でタグを付けて報告する**（決まった場面ごとに機械的に付けない）。判断基準と付け方は `CONTRIBUTING.md` の「タグ」。プッシュはユーザーが行う |
 
-- MEMORY.md の「確定した設計判断」「検討したが却下した選択肢」には、今の作業に効いているものだけを置く。覆った判断や終わった段階の判断は、実験の段階の区切りか MEMORY.md が 5000 文字を超えたとき（`.research-memory.json` の `memory_max_chars` を超えると読み込みが切れるため）に、日付とログへのリンク付きで `docs/decisions.md` に移す（移す前にユーザーの承認を得る）。
 - セッション開始時に MEMORY.md・当日のログの目次・`docs/feedback.md` の「様子見」の行が自動で渡される。内容が実装と食い違っていたら、作業前に確認する。
 - 運用ルールやユーザーの好みは、Claude Code の auto memory ではなく `AGENTS.md`・`CONTRIBUTING.md`・`docs/` に書く（auto memory は Git に残らず、ほかのサーバーや人に伝わらない）。ルールにする前の指摘・好みは `docs/feedback.md` に書く。auto memory にも書いた場合は、同じ内容をリポジトリに書いたか確かめる。
 - コードを変更したら、そのたびに「何を・なぜ・挙動への影響・どう確認したか」を説明する。リファクタリングと挙動の変わる変更は分けて報告する。

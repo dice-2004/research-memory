@@ -47,6 +47,8 @@ def make_repo(base, name="repo"):
     repo = os.path.join(base, name)
     shutil.copytree(TEMPLATES, repo)
     os.rename(os.path.join(repo, "research-memory.json"), os.path.join(repo, ".research-memory.json"))
+    os.makedirs(os.path.join(repo, ".claude"))
+    os.rename(os.path.join(repo, "claude-settings.json"), os.path.join(repo, ".claude", "settings.json"))
     os.makedirs(os.path.join(repo, "src"))
     with open(os.path.join(repo, "src", "a.py"), "w") as f:
         f.write("a\n")
@@ -101,6 +103,16 @@ def main():
     check("Stop の AI 判定: personal-note のノート作りは記録を求めない", bool(stop_prompts) and all("personal-note" in p for p in stop_prompts), str(len(stop_prompts)))
     with open(os.path.join(TEMPLATES, "research-memory.json")) as f:
         check("設定の見本に personal_notes_dir がある", "personal_notes_dir" in json.load(f))
+    with open(os.path.join(TEMPLATES, "claude-settings.json")) as f:
+        perms = json.load(f).get("permissions", {})
+    check("操作の許可の見本: JSON として読め、deny と ask だけがある（allow は配らない）",
+          set(perms) == {"deny", "ask"} and "Bash(git reset *--hard*)" in perms["deny"]
+          and "Bash(git push *)" in perms["ask"], str(perms)[:300])
+    with open(os.path.join(TEMPLATES, "AGENTS.md"), encoding="utf-8") as f:
+        agents_t = f.read()
+    check("AGENTS.md の見本が docs/memory_rules.md と .claude/settings.json を指す",
+          "docs/memory_rules.md" in agents_t and ".claude/settings.json" in agents_t
+          and os.path.isfile(os.path.join(TEMPLATES, "docs", "memory_rules.md")))
     wl = []
     for d, _, fs in os.walk(TEMPLATES):
         for n in fs:
@@ -424,6 +436,14 @@ def main():
         old = os.path.join(base, "td_old")
         shutil.copytree(os.path.join(rinit, "templates"), old)
         os.rename(os.path.join(old, "research-memory.json"), os.path.join(old, ".research-memory.json"))
+        os.remove(os.path.join(old, "claude-settings.json"))
+        os.makedirs(os.path.join(old, ".claude"))
+        with open(os.path.join(old, ".claude", "settings.json"), "w") as f:
+            json.dump({"permissions": {"deny": ["Bash(git clean *)", "Edit(/datasets/**)"], "ask": ["Bash(git push *)"],
+                                       "allow": ["Bash(curl tok-ALLOW)", "Bash(git reset *--hard*)"]},
+                       "env": {"TOKEN": "tok-ENV"}}, f)
+        with open(os.path.join(old, "docs", "newrule.md"), "w", encoding="utf-8") as f:
+            f.write("# 研究側の決まり\n")
         for rel, text in (("AGENTS.md", "\nLOCALRULE\n"), ("MEMORY.md", "\nSECRETCONTENT\n"),
                           (".claude/settings.local.json", '{"permissions": {"allow": ["Bash(tok-SECRET)"]}}'),
                           (".claude/worktrees/x/AGENTS.md", "WTNOTE\n"), ("docs/extra.md", "# 追加の資料\n本文\n"),
@@ -436,8 +456,11 @@ def main():
         git(old, "commit", "-qm", "init")
         with open(os.path.join(rinit, "templates", "AGENTS.md"), "a") as f:
             f.write("\nNEWRULE\n")
+        with open(os.path.join(rinit, "templates", "docs", "newrule.md"), "w", encoding="utf-8") as f:
+            f.write("# 新しい決まり\n")
         setver("9.1.0")
-        git(mk, "commit", "-qam", "9.1.0")
+        git(mk, "add", "-A")
+        git(mk, "commit", "-qm", "9.1.0")
         out_md = os.path.join(base, "td_out", "diff.md")
         p = subprocess.run([sys.executable, os.path.join(rinit, "scripts", "template_diff.py"), "--root", old, "-o", out_md],
                            capture_output=True, text=True)
@@ -449,7 +472,15 @@ def main():
               p.returncode == 0 and "履歴から探した" in o and "+LOCALRULE" in mine and "NEWRULE" not in mine, o[:1500])
         check("template_diff.py: テンプレート側の変更（版の間）も出す", "+NEWRULE" in theirs, agents[-800:])
         check("template_diff.py: 研究の中身・設定の値・コードブロックの # 行・worktrees/ は出さない",
-              all(x not in o for x in ("SECRETCONTENT", "tok-SECRET", "WTNOTE", "tok-FENCE")) and "キー permissions" in o)
+              all(x not in o for x in ("SECRETCONTENT", "tok-SECRET", "WTNOTE", "tok-FENCE", "tok-ALLOW", "tok-ENV"))
+              and "キー permissions" in o)
+        perm_sec = o.split("## .claude/settings.json", 1)[-1].split("\n## ", 1)[0]
+        check("template_diff.py: .claude/settings.json は deny・ask の規則を比べ、テンプレートと同じ allow の規則も出す",
+              "+deny: Edit(/datasets/**)" in perm_sec and "-deny: Bash(git reset *--hard*)" in perm_sec
+              and "allow（テンプレートの規則と同じ）: Bash(git reset *--hard*)" in perm_sec, perm_sec[:1500])
+        nr = o.split("## docs/newrule.md", 1)[-1].split("\n## ", 1)[0]
+        check("template_diff.py: 比べた版の後に増えたテンプレートが研究側にもとからあれば、今のテンプレートと比べる",
+              "### 今のテンプレートとの違い" in nr and "+# 研究側の決まり" in nr, nr[:800])
         check("template_diff.py: テンプレートに無い docs/ のファイルを見出し付きで出す", "docs/extra.md: 追加の資料" in o)
         st = subprocess.run(["git", "status", "--porcelain"], cwd=old, capture_output=True, text=True).stdout
         check("template_diff.py: 研究リポジトリには何も書かない", st == "", st)

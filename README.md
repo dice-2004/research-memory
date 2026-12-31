@@ -76,7 +76,7 @@ Claude Code で次を実行します。
 /research-memory:research-init
 ```
 
-AGENTS.md・CLAUDE.md・CONTRIBUTING.md・MEMORY.md・docs/（実験一覧 experiments.md、結果の索引 results.md、実行手順 how_to_run.md、過去の判断 decisions.md、指摘・好みの記録 feedback.md を含む）・logs/_template.md・.research-memory.json が作られます。その後、AGENTS.md・CONTRIBUTING.md・docs/how_to_run.md の `<...>` と docs/research_context.md を埋めてください（AI と相談しながら埋めてかまいません。確定させるのはあなたです）。
+AGENTS.md・CLAUDE.md・CONTRIBUTING.md・MEMORY.md・docs/（実験一覧 experiments.md、結果の索引 results.md、実行手順 how_to_run.md、過去の判断 decisions.md、MEMORY.md の見直し方 memory_rules.md、指摘・好みの記録 feedback.md を含む）・logs/_template.md・.research-memory.json が作られます。取り消せない操作（強制プッシュ・`git reset --hard`・`git clean` など）を止める `.claude/settings.json` は、足す規則を見せて確認してから作ります（既にあれば、足りない規則だけを足します）。その後、AGENTS.md・CONTRIBUTING.md・docs/how_to_run.md の `<...>` と docs/research_context.md を埋めてください（AI と相談しながら埋めてかまいません。確定させるのはあなたです）。
 
 ## 新しい版に更新する（プラグインと研究リポジトリの両方）
 

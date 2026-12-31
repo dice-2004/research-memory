@@ -13,6 +13,9 @@
   テンプレート側の変更 ＝ テンプレート（template_version の版）→ 今のプラグインのテンプレート
 ルールのファイル（AGENTS.md など）は全文の差分、研究の中身のファイル（MEMORY.md・docs/ の多く）は
 構成（見出し・> の行・表の見出し）だけの差分にする。研究の中身を外に出さずに済むようにするため。
+.claude/settings.json（テンプレートでは claude-settings.json）は、permissions の deny・ask の規則だけを比べる
+（allow はテンプレートの規則と同じものだけ。ほかのキーの値は出さない）。
+比べた版のテンプレートに無く、研究側にもとからあるファイルは、今のテンプレートとの違いを出す。
 ほかに、.gitattributes、テンプレートに無い docs/ のファイル（名前と見出し）、AI 向けの指示のファイル、
 .claude/ の中身（JSON はキーだけ）、Claude Code の auto memory を出す。
 
@@ -33,8 +36,10 @@ TEMPLATES = os.path.normpath(os.path.join(HERE, "..", "templates"))
 PLUGIN_JSON = os.path.normpath(os.path.join(HERE, "..", "..", "..", ".claude-plugin", "plugin.json"))
 
 # 全文の差分を出すルールのファイル（テンプレートでの名前）。ほかは構成だけ。
-RULES = {"AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "docs/how_to_run.md", "logs/_template.md",
-         "docs/papers/_template.md", "research-memory.json"}
+RULES = {"AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "docs/how_to_run.md", "docs/memory_rules.md",
+         "logs/_template.md", "docs/papers/_template.md", "research-memory.json"}
+SETTINGS = "claude-settings.json"  # permissions の規則だけを比べる
+DEST = {"research-memory.json": ".research-memory.json", SETTINGS: ".claude/settings.json"}
 SKIP = {"docs/papers/README.md", "docs/references.bib"}  # 生成されるもの・中身が研究そのもの
 EXCLUDE = ("datasets/", "results/", "models/", "model_cache/", "outputs/", ".git/", "logs/",
            "experiments/", ".claude/worktrees/")
@@ -64,7 +69,33 @@ def read(path):
 
 
 def dest(rel):
-    return ".research-memory.json" if rel == "research-memory.json" else rel
+    return DEST.get(rel, rel)
+
+
+def perm_rules(text):
+    """{"deny": [...], "ask": [...], "allow": [...]}。JSON として読めなければ None。"""
+    try:
+        data = json.loads(text or "{}")
+    except ValueError:
+        return None
+    perms = data.get("permissions") if isinstance(data, dict) else None
+    perms = perms if isinstance(perms, dict) else {}
+    return {k: [r for r in (perms.get(k) or []) if isinstance(r, str)] if isinstance(perms.get(k), list) else []
+            for k in ("deny", "ask", "allow")}
+
+
+def perm_view(text, tmpl_text=None):
+    """deny・ask の規則を1行ずつ（並べ替えて）。allow は件数と、テンプレートの規則と同じものだけ（値に秘密が入りうるため）。"""
+    rules = perm_rules(text)
+    if rules is None:
+        return "（JSON として読めない）"
+    lines = [f"{k}: {r}" for k in ("deny", "ask") for r in sorted(rules[k])]
+    if tmpl_text is not None and rules["allow"]:
+        t = perm_rules(tmpl_text) or {"deny": [], "ask": []}
+        same = sorted(set(rules["allow"]) & set(t["deny"] + t["ask"]))
+        lines.append(f"allow: （{len(rules['allow'])} 件。テンプレートの deny・ask と同じものだけ下に出す）")
+        lines += [f"allow（テンプレートの規則と同じ）: {r}" for r in same]
+    return "\n".join(lines)
 
 
 def json_get(text, key):
@@ -241,9 +272,12 @@ def main():
             continue
         path = dest(rel)
         full = rel in RULES
+        perm = rel == SETTINGS
         cur = read(os.path.join(root, path))
+        kind = ("permissions の deny・ask の規則だけの差分" if perm else
+                "全文の差分" if full else "構成（見出し・> の行・表の見出し）だけの差分")
         p("")
-        p(f"## {path} [{'全文の差分' if full else '構成（見出し・> の行・表の見出し）だけの差分'}]")
+        p(f"## {path} [{kind}]")
         if rel not in old_files:
             p("- テンプレート: 比べた版の後に増えたファイル")
         elif rel not in new_files:
@@ -253,26 +287,35 @@ def main():
         else:
             st = (run(gitr + ["--no-optional-locks", "status", "--short", "--ignored", "--", path]) or "").strip()
             p(f"- 状態: {st or '変更なし（コミット済み）'}")
-            if rel in old_files:
-                t = old.read(rel)
-                d = (udiff(t, cur, "template/" + path, path) if full else
-                     udiff(structure(t), structure(cur), "template/" + path, path, n=0))
-                if d == SAME:
-                    p("- 研究側の変更: なし（" + ("テンプレートと同じ）" if full else "構成はテンプレートと同じ。中身は比べていない）"))
-                else:
-                    if full:  # 研究の中身のファイルは、コミットの題名も出さない
-                        lg = (run(gitr + ["log", "--format=  %h %ad %s", "--date=short", "-n", str(COMMITS),
-                                          "--", path]) or "").rstrip()
-                        p(f"- コミット（新しい順、最大{COMMITS}）:")
-                        p(lg or "  なし")
-                    p("")
-                    p("### 研究側の変更（テンプレート → 研究側）")
-                    p("```diff")
-                    out.extend(d)
-                    p("```")
+            # 比べた版のテンプレートに無いファイルが研究側にもとからあれば、今のテンプレートと比べる
+            base = old if rel in old_files else new
+            label = "研究側の変更" if rel in old_files else "今のテンプレートとの違い"
+            tname = ("template/" if rel in old_files else f"template-{cur_ver}/") + path
+            t = base.read(rel)
+            d = (udiff(perm_view(t), perm_view(cur, t), tname, path, n=0) if perm else
+                 udiff(t, cur, tname, path) if full else
+                 udiff(structure(t), structure(cur), tname, path, n=0))
+            if d == SAME:
+                p(f"- {label}: なし（" + ("規則はテンプレートと同じ）" if perm else "テンプレートと同じ）" if full
+                                         else "構成はテンプレートと同じ。中身は比べていない）"))
+            else:
+                if full or perm:  # 研究の中身のファイルは、コミットの題名も出さない
+                    lg = (run(gitr + ["log", "--format=  %h %ad %s", "--date=short", "-n", str(COMMITS),
+                                      "--", path]) or "").rstrip()
+                    p(f"- コミット（新しい順、最大{COMMITS}）:")
+                    p(lg or "  なし")
+                p("")
+                p(f"### {label}（" + ("テンプレート → 研究側" if rel in old_files
+                                      else "今のテンプレート → 研究側。比べた版のテンプレートには無かったファイル") + "）")
+                p("```diff")
+                out.extend(d)
+                p("```")
         if show_tmpl_changes:
-            d = udiff(old.read(rel) if rel in old_files else "", new.read(rel) if rel in new_files else "",
-                      f"template-{old_label}/{path}", f"template-{cur_ver}/{path}")
+            a_t = old.read(rel) if rel in old_files else ""
+            b_t = new.read(rel) if rel in new_files else ""
+            if perm:
+                a_t, b_t = (perm_view(a_t) if a_t else ""), (perm_view(b_t) if b_t else "")
+            d = udiff(a_t, b_t, f"template-{old_label}/{path}", f"template-{cur_ver}/{path}")
             if d == SAME:
                 p(f"- テンプレート側の変更（{old_label} → {cur_ver}）: なし")
             else:

@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git push *--force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * -f*)",
+      "Bash(git push * +*)",
+      "Bash(git reset *--hard*)",
+      "Bash(git clean *)",
+      "Edit(/data/**)",
+      "Edit(/manuscript/**)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(git branch -d *)",
+      "Bash(git branch -D *)",
+      "Bash(git branch *--delete*)",
+      "Bash(git restore *)",
+      "Bash(git checkout -- *)",
+      "Bash(git checkout .*)",
+      "Bash(git checkout -f*)",
+      "Bash(git stash drop*)",
+      "Bash(git stash clear*)",
+      "Bash(rm *data*)",
+      "Bash(rm *outputs*)",
+      "Bash(rm *.local*)"
+    ]
+  }
+}
