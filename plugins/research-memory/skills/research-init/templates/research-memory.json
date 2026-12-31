@@ -8,5 +8,5 @@
   "memory_max_chars": 6000,
   "transcript_retention_days": 14,
   "personal_notes_dir": ".local/obsidian",
-  "template_version": "0.4.3"
+  "template_version": "0.4.4"
 }

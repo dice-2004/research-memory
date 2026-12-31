@@ -1,6 +1,6 @@
 {
   "name": "multi-clone",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "同じリポジトリの clone を複数並べて、1つの Claude Code セッションで扱うための hooks と Skills（計測中の clone の保護、ブランチの通し番号、research-memory との連携）",
   "author": {
     "name": "Daisuke Horii"

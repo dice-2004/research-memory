@@ -371,8 +371,14 @@ def main():
         _, out, _ = hook("session_start.py", {"cwd": repo, "source": "startup"})
         check("SessionStart: 名前の一部だけ一致する archive タグは未記録として知らせる",
               "Unrecorded archive tags" in out and "archive/exp/001_x" in out)
-        git(repo, "checkout", "-q", "MEMORY.md")
-        git(repo, "tag", "-d", "archive/exp/001_x")
+        git(repo, "tag", "archive/exp/003_y")
+        with open(os.path.join(repo, "docs", "decisions.md"), "a", encoding="utf-8") as f:
+            f.write("\n| 案Y | 理由 | 自分 | `archive/exp/003_y` | 2026-12-31 | 段階が終わった | — |\n")
+        _, out, _ = hook("session_start.py", {"cwd": repo, "source": "startup"})
+        check("SessionStart: docs/decisions.md に移した archive タグは知らせない",
+              "archive/exp/003_y" not in out and "archive/exp/001_x" in out, out[-700:])
+        git(repo, "checkout", "-q", "MEMORY.md", "docs/decisions.md")
+        git(repo, "tag", "-d", "archive/exp/001_x", "archive/exp/003_y")
 
         note = os.path.join(repo, "docs", "literature", "overview.md")
         with open(os.path.join(repo, "docs", "papers", "日本語.md"), "w") as f:

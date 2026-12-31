@@ -40,6 +40,9 @@
 | 研究の記録はブランチごとのもの。clone を複数並べて使うとき（multi-clone の設定 `.multi-clone.local.json` があるとき）は、research-memory の hook がその `clones` を読み、ほかの clone の今日のログの場所と未コミットの変更を起動時に出し、編集の印（PostToolUse）と記録漏れの検出（Stop のスクリプト）を clone ごとに行う（B の変更は B の今日のログと比べる。B は Claude が触っていない間はユーザーが自由に使うので、Claude がファイル編集ツールで B の監視対象を変えたときだけ止める）。research-log Skill は、作業した clone のログに書かせる。MEMORY.md はセッションのルートだけ。ログの自動マージはしない。設定ファイルがなければ今までどおり | 2026-12-29 の自己点検で、research-log が「起動時に渡された今日のログ（A のもの）」に書かせる指示と、multi-clone の「B の作業は B の logs/ に」が食い違い、B の編集は記録漏れの検出の対象外（12-18 に見送り）と分かった。ユーザーの決定（2026-12-30）:「ログはそのブランチのものなので A・B それぞれに書くのが筋」「記録漏れの検出は動作に影響するので直す」 | 0.4.3 |
 | CONTRIBUTING.md・AGENTS.md の「Claude Code との作業場所」の決まり（同じフォルダ・同じブランチ、開始時の pwd とブランチの確認、作業中はユーザーが触らない）を、1つの clone でも複数の clone でも通る書き方にする（clone ごとに別のブランチ、別の clone に移る前にも確認、Claude が触っていない clone はユーザーが使ってよい） | multi-clone の clone-init が「優先する節」を足す形だけだと、テンプレートの決まりと二重になる。ユーザー（2026-12-30）:「research-memory をできるだけ変えない」は「根幹の機能に影響するものは変えない。multi-clone に必要なら変えてよい」という意味 | 0.4.3 |
 | 不採用のブランチも main（master）にマージする。不採用の印が要るときは `archive/` タグ | ユーザーの運用（2026-12-30「不採用ブランチも結局はメインにマージする。タグを付けるかもしれないくらい」）。CONTRIBUTING.md・experiments.md・README に、マージしない前提の記述（ログは手で main にコピー）があった | 0.4.3 |
+| vitcore-loco の 0.3.6 以降の変更から汎用の部分を逆輸入（第4弾）: MR（PR）とそのためのプッシュも依頼制・マージはユーザー、hook や許可の設定で止められたら別の書き方で避けずに伝える、不慣れな分野は用語を並べるだけにしない、自分の実験のコードは前の実験IDの結果を読み自分の実験IDのフォルダに書く、目で確かめる図は見るためだけ（手法の選択に使わない）、results.md の列名を「何の結果か」に。研究固有の部分（Docker の手順・個人ノートの番号・用語集の運用）は外した | 研究側の差分（template_diff.py の出力）をユーザーが貼り、Claude が仕分けてユーザーが了承（2026-12-31） | 0.4.4 |
+| 実験の結果が出たら、個人ノートは Claude が直接書かず、`/research-memory:personal-note` の実行を案内する（AGENTS.md §5、how_to_run.md §4、experiment Skill §7） | vitcore-loco は「Claude が個人ノートに必ず書く」運用だったが、テンプレートの personal-note は呼んだときだけ動く。違いはコマンドを1回打つ手間と、書式が Skill の見本にそろうこと。ユーザー「大差ないので、どちらでもよい」（2026-12-31）を受け、案内する形にした | 0.4.4 |
+| 起動時の archive タグの確認で、MEMORY.md に加えて `docs/decisions.md` も見る（research-memory と multi-clone） | テンプレートの決まりどおり却下の行を decisions.md に移すと、毎回「未記録」と出ていた。vitcore-loco が CONTRIBUTING.md からこの説明を消していたことから気づいた（2026-12-30） | 0.4.4 |
 
 ## 3. 検討して採らなかったもの
 
@@ -86,6 +89,8 @@
 | 0.4.2 | c47699f | `personal-note` Skill（個人ノート。templates/ に索引・用語集・結果・検討・調査・資料の解説の見本）、`.research-memory.json` の `personal_notes_dir`、AGENTS.md の「いつ何を使うか」に1行、Stop の AI 判定の対象外にノート作りを追加、literature Skill に個人ノートは別と一言 |
 | 0.4.3 | ca9201a | 2つの clone の運用で、ログ・編集の印・記録漏れの検出を clone ごとに（common.py の `sub_roots`、record_edit.py・stop_check.py・session_start.py、research-log Skill §2）。CONTRIBUTING.md・AGENTS.md の「Claude Code との作業場所」を複数 clone でも通る形に。不採用のブランチも main にマージする運用に合わせる（CONTRIBUTING.md・experiments.md・README・README-use）。ほかの clone の失敗（.git に書けないなど）でセッションのルートの hook を止めない。試験に15項目 |
 | multi-clone 0.1.1 | ca9201a | clone-init: research-memory 0.4.3 以上のテンプレートの決まりはそのまま使い、足りない項目だけ足す。計測中でないときに実行。README に research-memory 0.4.3 との分担 |
+| 0.4.4 | （未マージ） | vitcore-loco からの逆輸入（第4弾）: AGENTS.md §2・§4・§5、how_to_run.md §2〜§4、results.md の列名。個人ノートは personal-note の実行を案内する形に（experiment Skill §7 も）。起動時の archive タグの確認で docs/decisions.md も見る（CONTRIBUTING.md・README・README-use の説明も）。試験に1項目 |
+| multi-clone 0.1.2 | （未マージ） | サブの clone の archive タグの確認で、主の docs/decisions.md も見る。試験に1項目 |
 
 ## 5. 未解決・未検証
 
@@ -94,8 +99,8 @@
 - auto mode・Projects の「Work locally」での PreToolUse の承認の挙動。
 - PostToolUse の印の、実際のセッションでの挙動。
 - （2026-11-01 16:05 時点）vitcore-loco は 0.3.6 まで取り込み済みで、`chore/002_update-research-memory` は master にマージ済み（ユーザーの連絡）。マージ後の experiments.md の 002 の更新は、次のブランチ exp/003 の最初の作業（vitcore-loco 側の MEMORY.md に記載済み）。
-- （2026-12-16）vitcore-loco の AGENTS.md から、テンプレートの「同意せず指摘する」ルール、冒頭の「黙って合わせず」、§6 の experiments.md のチェックが消えている。次のアップグレードで戻すことをユーザーに提案済み。vitcore-loco は template_version 0.3.6。
-- vitcore-loco の `.gitattributes` に `merge=union` の行が残っていれば、次のアップグレードで外す（0.4.0）。2つの clone の運用（multi-clone）の未検証事項は `plugins/multi-clone/` 側に書く。
+- （2026-12-16）vitcore-loco の AGENTS.md から、テンプレートの「同意せず指摘する」ルール、冒頭の「黙って合わせず」、§6 の experiments.md のチェックが消えている。次のアップグレードで戻すことをユーザーに提案済み。vitcore-loco は template_version 0.3.6。（2026-12-30 の差分でも、前の2つは消えたまま。§6 は how_to_run.md §4 を指す形で戻っていた。ユーザーはわざと消したのではなく、ユーザーが押し通した場面で Claude が書き換えた可能性がある、とのこと。戻すことにユーザーが同意（2026-12-31）。次の research-init で戻す。）
+- vitcore-loco の `.gitattributes` に `merge=union` の行が残っている（2026-12-30 の差分で確認）。次のアップグレードで外す（0.4.0）。2つの clone の運用（multi-clone）の未検証事項は `plugins/multi-clone/` 側に書く。
 - clone ごとの記録漏れの検出・編集の印・ほかの clone のログの表示（0.4.3）は、hook のスクリプトを直接動かす試験だけ。実際のセッションでは未確認。
 - Stop の AI 判定の (f)（ユーザーの指摘・好みの記録漏れ）の精度。判定のプロンプトは応答の文面（last_assistant_message）だけを読ませる（ユーザーの発言は読ませていない）ので、Claude が指摘を受け入れたと文面に出ないと検出できない（0.4.1）。
 - `personal-note` で作ったノートが Obsidian で崩れずに読めるか、結果ノートの書式が実際のノートに合うか（実際のセッションで未確認）。

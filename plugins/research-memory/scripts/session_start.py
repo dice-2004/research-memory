@@ -265,14 +265,22 @@ def main():
             out.append(f"\n## Table of contents of the latest log logs/{last}")
             out.extend(toc_of(os.path.join(root, "logs", last)) or ["(no blocks)"])
 
-    # 3. archive/ タグのうち MEMORY.md に載っていないもの
+    # 3. archive/ タグのうち MEMORY.md にも docs/decisions.md にも載っていないもの
+    #    （却下の行は、今の作業に効かなくなると MEMORY.md から docs/decisions.md に移すため、両方を見る）
     tags = (run_git(["tag", "-l", "archive/*"], root) or "").split()
+    recorded = memory
+    try:
+        with open(os.path.join(root, "docs", "decisions.md"), encoding="utf-8") as f:
+            recorded += "\n" + f.read()
+    except Exception:
+        pass
     # 部分一致で誤って「記録済み」としないよう、タグ名の直後が名前の続きでないことを確かめる
-    missing = [t for t in tags if not re.search(re.escape(t) + r"(?![\w./-])", memory)]
+    missing = [t for t in tags if not re.search(re.escape(t) + r"(?![\w./-])", recorded)]
     if missing:
         out.append("\n## Unrecorded archive tags")
         out.append(
-            "These tags are not listed under 「検討したが却下した選択肢」 in MEMORY.md. "
+            "These tags are not listed under 「検討したが却下した選択肢」 in MEMORY.md "
+            "(nor in docs/decisions.md, where old rows are moved). "
             "Mention this briefly to the user in your first reply and offer to record the tag name and why it was rejected: "
             + ", ".join(missing)
         )

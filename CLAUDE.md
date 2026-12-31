@@ -87,12 +87,12 @@ docs/dev/history.md                        開発の経緯・決定・却下・�
 - 個人ノートは記録の写し。研究判断や数値の根拠に引用しない。数値は元の記録（`docs/results.md`・原本・ログ）へたどれるようにする。
 - 機密情報の技術的な遮断（permissions.deny など）は「今は」入れない（AGENTS.md のルールのみ）。
 
-## 現状（最終確認: 2026-12-30）
+## 現状（最終確認: 2026-12-31）
 
-- 版: 0.4.3（2026-12-30、PR 5 を main にマージ、ca9201a。2つの clone の運用で、ログ・編集の印・記録漏れの検出を clone ごとに。「Claude Code との作業場所」を複数 clone でも通る形に。不採用のブランチも main にマージ）。0.4.2（2026-12-29、PR 2〜4 を main にマージ）。0.4.0 はログの merge=union の廃止・hook の基準を CLAUDE_PROJECT_DIR 優先に・テンプレートとの差分を出す template_diff.py、0.4.1 はユーザーの指摘・好みの記録 `docs/feedback.md`、0.4.2 は個人ノートの `personal-note` Skill。0.3.9 は vitcore-loco からの逆輸入の第3弾（0.3.8 で Claude Code の作業場所を「ユーザーと同じフォルダ・同じブランチ」に変更し、worktree 方式は廃止）。タグ v0.3.0〜v0.3.6 はユーザーがサーバーで付けて GitHub に push 済み（clone したら `git fetch --tags` で取れる）。v0.3.7〜v0.4.3 は未付与の可能性あり（付けるコミットは docs/dev/history.md の版の表）。
+- 版: 0.4.4（2026-12-31、下書き PR、未マージ。vitcore-loco からの逆輸入の第4弾と、archive タグの確認で docs/decisions.md も見る直し）。0.4.3（2026-12-30、PR 5 を main にマージ、ca9201a。2つの clone の運用で、ログ・編集の印・記録漏れの検出を clone ごとに。「Claude Code との作業場所」を複数 clone でも通る形に。不採用のブランチも main にマージ）。0.4.2（2026-12-29、PR 2〜4 を main にマージ）。0.4.0 はログの merge=union の廃止・hook の基準を CLAUDE_PROJECT_DIR 優先に・テンプレートとの差分を出す template_diff.py、0.4.1 はユーザーの指摘・好みの記録 `docs/feedback.md`、0.4.2 は個人ノートの `personal-note` Skill。0.3.9 は vitcore-loco からの逆輸入の第3弾（0.3.8 で Claude Code の作業場所を「ユーザーと同じフォルダ・同じブランチ」に変更し、worktree 方式は廃止）。タグ v0.3.0〜v0.3.6 はユーザーがサーバーで付けて GitHub に push 済み（clone したら `git fetch --tags` で取れる）。v0.3.9・v0.4.0〜v0.4.3 も GitHub にある（2026-12-31 に確認）。v0.3.7・v0.3.8 は無い（付けるコミットは docs/dev/history.md の版の表）。
 - Europa の `~/research-memory-marketplace` はこのリポジトリの clone。プラグインはこのフォルダから直接読み込まれる（`/reload-plugins` の表示で確認済み）。アップグレード時のタグを使った差分も、Europa で動いた（v0.3.1→v0.3.4）。
-- vitcore-loco は template_version 0.3.6（2026-12-16 時点、exp/011 の作業中）。`chore/002_update-research-memory` は MR で master にマージ済み（2026-11-01 16:05 にユーザーから完了の連絡）。マージ後の `docs/experiments.md` の 002 の状態の更新は、vitcore-loco の次のブランチ exp/003 の最初の作業（vitcore-loco の MEMORY.md に記載済み）。
-- multi-clone 0.1.1（0.1.0 は 2026-12-21 新設）。research-memory の拡張で、単独でも動く。research-memory との連携は「clone に MEMORY.md と logs/ があるか」で判定する。research-memory 0.4.3 以上は multi-clone の設定ファイル（`.multi-clone.local.json`）の `clones` を読み、ログ・編集の印・記録漏れの検出を clone ごとに行う（ファイルがなければ何もしない）。「research-memory をできるだけ変えない」は「根幹の機能に影響するものは変えない。multi-clone に必要なら変えてよい」という意味（ユーザー、2026-12-30）。
+- vitcore-loco は template_version 0.3.6（2026-12-30 時点、exp/014 の作業中。0.4.4 の逆輸入の後に research-init でアップグレードする予定。Europa のプラグインは 0.4.3 に更新済み）。`chore/002_update-research-memory` は MR で master にマージ済み（2026-11-01 16:05 にユーザーから完了の連絡）。マージ後の `docs/experiments.md` の 002 の状態の更新は、vitcore-loco の次のブランチ exp/003 の最初の作業（vitcore-loco の MEMORY.md に記載済み）。
+- multi-clone 0.1.2（0.1.0 は 2026-12-21 新設）。research-memory の拡張で、単独でも動く。research-memory との連携は「clone に MEMORY.md と logs/ があるか」で判定する。research-memory 0.4.3 以上は multi-clone の設定ファイル（`.multi-clone.local.json`）の `clones` を読み、ログ・編集の印・記録漏れの検出を clone ごとに行う（ファイルがなければ何もしない）。「research-memory をできるだけ変えない」は「根幹の機能に影響するものは変えない。multi-clone に必要なら変えてよい」という意味（ユーザー、2026-12-30）。
 - 古くなりやすいので、この節は作業のたびに確かめて日付を更新する。
 
 ## 未検証（実際のセッションでしか確かめられないもの）
