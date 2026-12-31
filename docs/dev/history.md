@@ -91,8 +91,8 @@
 | 0.4.2 | c47699f | `personal-note` Skill（個人ノート。templates/ に索引・用語集・結果・検討・調査・資料の解説の見本）、`.research-memory.json` の `personal_notes_dir`、AGENTS.md の「いつ何を使うか」に1行、Stop の AI 判定の対象外にノート作りを追加、literature Skill に個人ノートは別と一言 |
 | 0.4.3 | ca9201a | 2つの clone の運用で、ログ・編集の印・記録漏れの検出を clone ごとに（common.py の `sub_roots`、record_edit.py・stop_check.py・session_start.py、research-log Skill §2）。CONTRIBUTING.md・AGENTS.md の「Claude Code との作業場所」を複数 clone でも通る形に。不採用のブランチも main にマージする運用に合わせる（CONTRIBUTING.md・experiments.md・README・README-use）。ほかの clone の失敗（.git に書けないなど）でセッションのルートの hook を止めない。試験に15項目 |
 | multi-clone 0.1.1 | ca9201a | clone-init: research-memory 0.4.3 以上のテンプレートの決まりはそのまま使い、足りない項目だけ足す。計測中でないときに実行。README に research-memory 0.4.3 との分担 |
-| 0.4.4 | （未マージ、PR 7） | vitcore-loco からの逆輸入（第4弾）: AGENTS.md §2・§3・§4・§5、how_to_run.md §2〜§4、results.md の列名、`docs/memory_rules.md`（新設）、`claude-settings.json`（新設。research-init の C で `.claude/settings.json` に足す）、research-log Skill §4、decisions.md の冒頭。template_diff.py: settings.json の規則の比較、比べた版の後に増えたテンプレートが研究側にもとからあれば今のテンプレートと比べる。個人ノートは personal-note の実行を案内する形に（experiment Skill §7 も）。起動時の archive タグの確認で docs/decisions.md も見る（CONTRIBUTING.md・README・README-use の説明も）。試験に5項目 |
-| multi-clone 0.1.2 | （未マージ） | サブの clone の archive タグの確認で、主の docs/decisions.md も見る。試験に1項目 |
+| 0.4.4 | 761ca26 | vitcore-loco からの逆輸入（第4弾）: AGENTS.md §2・§3・§4・§5、how_to_run.md §2〜§4、results.md の列名、`docs/memory_rules.md`（新設）、`claude-settings.json`（新設。research-init の C で `.claude/settings.json` に足す）、research-log Skill §4、decisions.md の冒頭。template_diff.py: settings.json の規則の比較、比べた版の後に増えたテンプレートが研究側にもとからあれば今のテンプレートと比べる。個人ノートは personal-note の実行を案内する形に（experiment Skill §7 も）。起動時の archive タグの確認で docs/decisions.md も見る（CONTRIBUTING.md・README・README-use の説明も）。試験に5項目 |
+| multi-clone 0.1.2 | 761ca26 | サブの clone の archive タグの確認で、主の docs/decisions.md も見る。試験に1項目 |
 
 ## 5. 未解決・未検証
 
