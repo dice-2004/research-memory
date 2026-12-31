@@ -86,7 +86,7 @@ When the *current state* of the research changes (experiment status, hypotheses,
 - In 「確定した設計判断」 and 「検討したが却下した選択肢」, write **who decided** (決めた人).
 - Never record your own guesses as settled. Put anything undecided under 「未解決の問題」 or 「現在の仮説」.
 - A hook requires the user's approval for every MEMORY.md edit. Keep changes minimal so the user can review the diff on the approval screen.
-- Keep MEMORY.md short. When a phase of experiments ends, or MEMORY.md exceeds about 5000 characters, propose moving overturned or finished decisions from 「確定した設計判断」「検討したが却下した選択肢」 to `docs/decisions.md` (with the date and a link to the log). Move them only after approval.
+- Keep MEMORY.md short. When an experiment ends, a phase of experiments ends, or MEMORY.md exceeds about 5000 characters, review it with the table in `docs/memory_rules.md` (for each section: rewrite, summarize, delete, or move, and where to). If that file does not exist, propose moving overturned or finished decisions from 「確定した設計判断」「検討したが却下した選択肢」 to `docs/decisions.md` (with the date and a link to the log). Move or delete rows only after approval.
 
 ## 5. Commit (only when the user asks)
 

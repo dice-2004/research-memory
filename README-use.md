@@ -28,6 +28,7 @@ your-research-repo/
 │   ├── experiments.md        # 実験・ブランチの一覧（実験ID＝ブランチ番号）
 │   ├── results.md            # 結果の索引（数値を引用するときはここから原本をたどる）
 │   ├── decisions.md          # MEMORY.md から外した過去の設計判断
+│   ├── memory_rules.md       # MEMORY.md の見直し方（節ごとに、古くなった行をどうするか・どこへ移すか）
 │   ├── feedback.md           # あなたの指摘・好み（1件1行。「様子見」の行は開始時に Claude に渡される）
 │   ├── related_work.md       # 関連研究の入口（比較表・論文一覧・読む予定・未確認）
 │   ├── datasets.md           # データセットの情報
@@ -37,6 +38,7 @@ your-research-repo/
 ├── logs/
 │   ├── _template.md          # ログの書式見本
 │   └── YYYY-MM-DD.md         # 1日1ファイル。冒頭に目次、イベントごとにブロックを追記
+├── .claude/settings.json  # 操作の許可（強制プッシュ・git reset --hard・git clean などは止める。push・ブランチの削除・変更を捨てる操作は確認）
 └── .research-memory.json  # 監視するパス・タイムゾーン・テンプレートの版などの設定
 ```
 
@@ -57,7 +59,7 @@ your-research-repo/
 - `MEMORY.md`（現在の状態）
 - `docs/feedback.md` の「様子見」の行（あなたの指摘・好みのうち、まだルールにしていないもの。新しいものから約1,500字まで。15件を超えたら見直しを提案されます）
 - 今日（なければ直近）のログの目次
-- `MEMORY.md` に載っていない `archive/*` タグ
+- `MEMORY.md` にも `docs/decisions.md` にも載っていない `archive/*` タグ
 - 未コミットの変更と直近のコミット
 
 ### 作業中（ふつうに話しかける）
@@ -86,13 +88,13 @@ your-research-repo/
 
 - ログや MEMORY.md の更新は、`notes:` で始まる別コミットにします（研究コードの変更とは分けます）。AI は依頼されるまでコミットしないので、区切りで「記録をコミットして」と頼んでください。
 - 実験の結果が出たら `docs/results.md` に1行、ブランチを作ったら `docs/experiments.md` に1行が足されます。数値を探すときは、まず `docs/results.md` を見ます。
-- MEMORY.md が長くなったら（目安5000文字）、古い判断を `docs/decisions.md` に移す提案が出ます。
-- push は自分で行います。Claude は push しません。
+- 実験が終わったときや MEMORY.md が長くなったとき（目安5000文字）は、`docs/memory_rules.md` の表に沿って、古い行を書き換える・まとめる・消す・`docs/decisions.md` などへ移す提案が出ます。
+- push は自分で行います。Claude は push しません（`.claude/settings.json` で、Claude が push しようとすると確認が出ます。強制プッシュ・`git reset --hard`・`git clean` は止まります）。
 
 ## 3. ブランチで案を試すとき
 
 - 案ごとにブランチを切り、MEMORY.md もブランチごとに変わってかまいません。
-- 不採用のブランチも main にマージします。ブランチは削除せず、不採用の印が要るときは `archive/<名前>` タグを付けます。MEMORY.md の「却下した選択肢」に書いていないタグは、次のセッション開始時に Claude が知らせます。
+- 不採用のブランチも main にマージします。ブランチは削除せず、不採用の印が要るときは `archive/<名前>` タグを付けます。MEMORY.md の「却下した選択肢」（古くなって移した行は docs/decisions.md）に書いていないタグは、次のセッション開始時に Claude が知らせます。
 - マージするときの MEMORY.md の書き換えは、あなたが直接指示します。
 
 ## 文献管理（literature Skill）

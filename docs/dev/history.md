@@ -40,6 +40,11 @@
 | 研究の記録はブランチごとのもの。clone を複数並べて使うとき（multi-clone の設定 `.multi-clone.local.json` があるとき）は、research-memory の hook がその `clones` を読み、ほかの clone の今日のログの場所と未コミットの変更を起動時に出し、編集の印（PostToolUse）と記録漏れの検出（Stop のスクリプト）を clone ごとに行う（B の変更は B の今日のログと比べる。B は Claude が触っていない間はユーザーが自由に使うので、Claude がファイル編集ツールで B の監視対象を変えたときだけ止める）。research-log Skill は、作業した clone のログに書かせる。MEMORY.md はセッションのルートだけ。ログの自動マージはしない。設定ファイルがなければ今までどおり | 2026-12-29 の自己点検で、research-log が「起動時に渡された今日のログ（A のもの）」に書かせる指示と、multi-clone の「B の作業は B の logs/ に」が食い違い、B の編集は記録漏れの検出の対象外（12-18 に見送り）と分かった。ユーザーの決定（2026-12-30）:「ログはそのブランチのものなので A・B それぞれに書くのが筋」「記録漏れの検出は動作に影響するので直す」 | 0.4.3 |
 | CONTRIBUTING.md・AGENTS.md の「Claude Code との作業場所」の決まり（同じフォルダ・同じブランチ、開始時の pwd とブランチの確認、作業中はユーザーが触らない）を、1つの clone でも複数の clone でも通る書き方にする（clone ごとに別のブランチ、別の clone に移る前にも確認、Claude が触っていない clone はユーザーが使ってよい） | multi-clone の clone-init が「優先する節」を足す形だけだと、テンプレートの決まりと二重になる。ユーザー（2026-12-30）:「research-memory をできるだけ変えない」は「根幹の機能に影響するものは変えない。multi-clone に必要なら変えてよい」という意味 | 0.4.3 |
 | 不採用のブランチも main（master）にマージする。不採用の印が要るときは `archive/` タグ | ユーザーの運用（2026-12-30「不採用ブランチも結局はメインにマージする。タグを付けるかもしれないくらい」）。CONTRIBUTING.md・experiments.md・README に、マージしない前提の記述（ログは手で main にコピー）があった | 0.4.3 |
+| vitcore-loco の 0.3.6 以降の変更から汎用の部分を逆輸入（第4弾）: MR（PR）とそのためのプッシュも依頼制・マージはユーザー、hook や許可の設定で止められたら別の書き方で避けずに伝える、不慣れな分野は用語を並べるだけにしない、自分の実験のコードは前の実験IDの結果を読み自分の実験IDのフォルダに書く、目で確かめる図は見るためだけ（手法の選択に使わない）、results.md の列名を「何の結果か」に。研究固有の部分（Docker の手順・個人ノートの番号・用語集の運用）は外した | 研究側の差分（template_diff.py の出力）をユーザーが貼り、Claude が仕分けてユーザーが了承（2026-12-31） | 0.4.4 |
+| 実験の結果が出たら、個人ノートは Claude が直接書かず、`/research-memory:personal-note` の実行を案内する（AGENTS.md §5、how_to_run.md §4、experiment Skill §7） | vitcore-loco は「Claude が個人ノートに必ず書く」運用だったが、テンプレートの personal-note は呼んだときだけ動く。違いはコマンドを1回打つ手間と、書式が Skill の見本にそろうこと。ユーザー「大差ないので、どちらでもよい」（2026-12-31）を受け、案内する形にした | 0.4.4 |
+| 起動時の archive タグの確認で、MEMORY.md に加えて `docs/decisions.md` も見る（research-memory と multi-clone） | テンプレートの決まりどおり却下の行を decisions.md に移すと、毎回「未記録」と出ていた。vitcore-loco が CONTRIBUTING.md からこの説明を消していたことから気づいた（2026-12-30） | 0.4.4 |
+| MEMORY.md の見直し方を `docs/memory_rules.md`（テンプレート新設）に置く: 節ごとに「古くなったら書き換える・まとめる・消す・どこへ移す」の表。実験ごとの行は直近の2つまで詳しく、それより前は experiments.md・results.md を指す1行に。AGENTS.md §5 の長い1文はこのファイルを指す1行に置き換え、research-log Skill §4・decisions.md からも指す | vitcore-loco で 2026-12-16 に作り、12-29 に AGENTS.md から移したもの（記事の点検 #6「AGENTS.md の重複」と同じ方向）。研究固有の部分がほぼない。ユーザーが「両方入れる」を選んだ（2026-12-31） | 0.4.4 |
+| 取り消せない操作は `.claude/settings.json` の deny、承認が要る操作は ask で止める（テンプレート `claude-settings.json`）。research-init が置き場所を研究に合わせ（data・結果の置き場・個人ノート、他人のコードのフォルダ）、既存の規則は消さずに足りない規則だけを承認つきで足す。template_diff.py は deny・ask の規則だけを比べる（allow はテンプレートの規則と同じものだけ、ほかのキーは出さない）。読み取りの禁止（機密の遮断）は入れない | 記事の点検 #1（取り消せない操作が文章のルールだけで守られている）。vitcore-loco が 12-29 に同じ方向の設定を入れていた。ask は auto mode でも確認を出す（code.claude.com/docs/en/permissions、12-31 確認）。vitcore-loco の `git * --hard*` は `*` がサブコマンドの前にあるので `git reset *--hard*` に、引数なしの `git push` は `git push *` が当たるので省いた。ユーザーが「両方入れる」を選んだ（2026-12-31） | 0.4.4 |
 
 ## 3. 検討して採らなかったもの
 
@@ -86,6 +91,8 @@
 | 0.4.2 | c47699f | `personal-note` Skill（個人ノート。templates/ に索引・用語集・結果・検討・調査・資料の解説の見本）、`.research-memory.json` の `personal_notes_dir`、AGENTS.md の「いつ何を使うか」に1行、Stop の AI 判定の対象外にノート作りを追加、literature Skill に個人ノートは別と一言 |
 | 0.4.3 | ca9201a | 2つの clone の運用で、ログ・編集の印・記録漏れの検出を clone ごとに（common.py の `sub_roots`、record_edit.py・stop_check.py・session_start.py、research-log Skill §2）。CONTRIBUTING.md・AGENTS.md の「Claude Code との作業場所」を複数 clone でも通る形に。不採用のブランチも main にマージする運用に合わせる（CONTRIBUTING.md・experiments.md・README・README-use）。ほかの clone の失敗（.git に書けないなど）でセッションのルートの hook を止めない。試験に15項目 |
 | multi-clone 0.1.1 | ca9201a | clone-init: research-memory 0.4.3 以上のテンプレートの決まりはそのまま使い、足りない項目だけ足す。計測中でないときに実行。README に research-memory 0.4.3 との分担 |
+| 0.4.4 | （未マージ、PR 7） | vitcore-loco からの逆輸入（第4弾）: AGENTS.md §2・§3・§4・§5、how_to_run.md §2〜§4、results.md の列名、`docs/memory_rules.md`（新設）、`claude-settings.json`（新設。research-init の C で `.claude/settings.json` に足す）、research-log Skill §4、decisions.md の冒頭。template_diff.py: settings.json の規則の比較、比べた版の後に増えたテンプレートが研究側にもとからあれば今のテンプレートと比べる。個人ノートは personal-note の実行を案内する形に（experiment Skill §7 も）。起動時の archive タグの確認で docs/decisions.md も見る（CONTRIBUTING.md・README・README-use の説明も）。試験に5項目 |
+| multi-clone 0.1.2 | （未マージ） | サブの clone の archive タグの確認で、主の docs/decisions.md も見る。試験に1項目 |
 
 ## 5. 未解決・未検証
 
@@ -94,17 +101,18 @@
 - auto mode・Projects の「Work locally」での PreToolUse の承認の挙動。
 - PostToolUse の印の、実際のセッションでの挙動。
 - （2026-11-01 16:05 時点）vitcore-loco は 0.3.6 まで取り込み済みで、`chore/002_update-research-memory` は master にマージ済み（ユーザーの連絡）。マージ後の experiments.md の 002 の更新は、次のブランチ exp/003 の最初の作業（vitcore-loco 側の MEMORY.md に記載済み）。
-- （2026-12-16）vitcore-loco の AGENTS.md から、テンプレートの「同意せず指摘する」ルール、冒頭の「黙って合わせず」、§6 の experiments.md のチェックが消えている。次のアップグレードで戻すことをユーザーに提案済み。vitcore-loco は template_version 0.3.6。
-- vitcore-loco の `.gitattributes` に `merge=union` の行が残っていれば、次のアップグレードで外す（0.4.0）。2つの clone の運用（multi-clone）の未検証事項は `plugins/multi-clone/` 側に書く。
+- （2026-12-16）vitcore-loco の AGENTS.md から、テンプレートの「同意せず指摘する」ルール、冒頭の「黙って合わせず」、§6 の experiments.md のチェックが消えている。次のアップグレードで戻すことをユーザーに提案済み。vitcore-loco は template_version 0.3.6。（2026-12-30 の差分でも、前の2つは消えたまま。§6 は how_to_run.md §4 を指す形で戻っていた。ユーザーはわざと消したのではなく、ユーザーが押し通した場面で Claude が書き換えた可能性がある、とのこと。戻すことにユーザーが同意（2026-12-31）。次の research-init で戻す。）
+- vitcore-loco の `.gitattributes` に `merge=union` の行が残っている（2026-12-30 の差分で確認）。次のアップグレードで外す（0.4.0）。2つの clone の運用（multi-clone）の未検証事項は `plugins/multi-clone/` 側に書く。
 - clone ごとの記録漏れの検出・編集の印・ほかの clone のログの表示（0.4.3）は、hook のスクリプトを直接動かす試験だけ。実際のセッションでは未確認。
 - Stop の AI 判定の (f)（ユーザーの指摘・好みの記録漏れ）の精度。判定のプロンプトは応答の文面（last_assistant_message）だけを読ませる（ユーザーの発言は読ませていない）ので、Claude が指摘を受け入れたと文面に出ないと検出できない（0.4.1）。
 - `personal-note` で作ったノートが Obsidian で崩れずに読めるか、結果ノートの書式が実際のノートに合うか（実際のセッションで未確認）。
+- 0.4.4 の `.claude/settings.json` の規則（`git reset *--hard*`・`git push * +*` など）が、実際のセッションで狙いどおりに当たるか。multi-clone のサブの clone では Edit の規則（`/data/**` など）は効かない見込み（Bash の規則は効く）【推測】。
 - `guard_memory.py` は `git pull` / `git switch` / `git cherry-pick` による MEMORY.md の変更を検出しない（レビューで指摘。実害は小さいので保留）。
 
 ## 6. やりたいこと（ユーザーが言えば着手。勝手には始めない）
 
 - セッションの切り替えどきを知らせる仕組み（日付の変更・圧縮の発生・記録の完了を見て、Stop で1回だけ知らせる）。2026-10-27 に検討、手動運用で様子見。
-- 機密の遮断（permissions.deny で .env・data/ の読み取り禁止、シークレットの検出 hook、研究リポジトリでの WebSearch の禁止、`sensitive_paths`）。2026-10-08 にユーザーが見送り。
+- 機密の遮断（permissions.deny で .env・data/ の読み取り禁止、シークレットの検出 hook、研究リポジトリでの WebSearch の禁止、`sensitive_paths`）。2026-10-08 にユーザーが見送り。（取り消せない操作の deny・ask は 0.4.4 で入れた。読み取りの禁止は入れていない）
 - 執筆の段階での `docs/claims.md`（論文・発表の数値 → 根拠の実験ID）。テンプレートは未作成。
 - 外部 Skill の同梱（grill-me、skill-creator、verification-before-completion など）。提案したが未決定。
 - claude-scholar の results-analysis・experiment-reproducibility などの取り込み（中身を読んでから）。

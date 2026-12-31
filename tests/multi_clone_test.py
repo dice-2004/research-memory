@@ -149,12 +149,18 @@ def main():
         today = now_in("Asia/Tokyo").strftime("%Y-%m-%d")
         with open(os.path.join(B, "logs", f"{today}.md"), "w", encoding="utf-8") as f:
             f.write("# ログ\n\n## 目次\n\n---\n\n## 12:00 B の実装\n")
+        os.makedirs(os.path.join(A, "docs"), exist_ok=True)
+        with open(os.path.join(A, "docs", "decisions.md"), "w", encoding="utf-8") as f:
+            f.write("# 過去の設計判断\n| 案 | `archive/exp/003_moved` |\n")
         git(B, "tag", "archive/exp/002_old")
+        git(B, "tag", "archive/exp/003_moved")
         git(B, "tag", "archive/exp/004_new")
         out = hook("session_start.py", {"cwd": A, "source": "startup"}, A)
         check("連携: サブの当日のログの目次を出す", "## 12:00 B の実装" in out, out)
         check("連携: サブにだけある未記録の archive タグを知らせる",
               "archive/exp/004_new" in out and "archive/exp/002_old" not in out, out)
+        check("連携: 主の docs/decisions.md に移した archive タグは知らせない",
+              "archive/exp/003_moved" not in out, out)
         check("連携: サブの MEMORY.md の編集は承認を求める", edit(os.path.join(B, "MEMORY.md"), B, A) == "ask")
         check("連携: 主の MEMORY.md は research-memory に任せる（ここでは何もしない）",
               edit(os.path.join(A, "MEMORY.md"), A, A) is None)

@@ -72,6 +72,7 @@ See docs/datasets.md for dataset-specific caveats.
 - Update the row in `docs/experiments.md` (状態, 結論) and its 「各ブランチの概要」 entry (what was done, what was learned, where to look, as relative Markdown links).
 - With the research-log Skill, append an experiment block to today's log (experiment ID, purpose, settings, results, discussion, next steps).
 - Propose an update to 「現在の実験状態」 in MEMORY.md (requires approval).
+- If the user keeps personal notes (the `personal_notes_dir` folder in `.research-memory.json`, default `.local/obsidian`, exists), suggest they run `/research-memory:personal-note <実験ID> の結果`. You cannot invoke that Skill yourself, so do not write the note without it.
 
 ## 8. Quoting numbers later
 

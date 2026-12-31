@@ -105,11 +105,14 @@ def main():
             "logs/YYYY-MM-DD.md (absolute path, same format and 目次 rule as the research-log Skill); records about the session root "
             "go to its logs/. Write records in Japanese."
         )
-        try:
-            with open(os.path.join(primary[1], "MEMORY.md"), encoding="utf-8") as f:
-                memory = f.read()
-        except Exception:
-            memory = ""
+        # 却下の行は MEMORY.md から docs/decisions.md に移すことがあるので、両方を見る
+        memory = ""
+        for rel in ("MEMORY.md", os.path.join("docs", "decisions.md")):
+            try:
+                with open(os.path.join(primary[1], rel), encoding="utf-8") as f:
+                    memory += f.read() + "\n"
+            except Exception:
+                pass
         root_tags = set((run_git(["tag", "-l", "archive/*"], primary[1]) or "").split())
         for name, path, is_primary in cl:
             if is_primary or not is_research_root(path):
@@ -129,7 +132,7 @@ def main():
             if missing:
                 out.append(
                     f"Archive tags that exist only in {name} and are not listed in the session root's MEMORY.md "
-                    "(「検討したが却下した選択肢」). Mention this briefly to the user and offer to record them: "
+                    "(「検討したが却下した選択肢」) or docs/decisions.md. Mention this briefly to the user and offer to record them: "
                     + ", ".join(missing)
                 )
 

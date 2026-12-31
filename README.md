@@ -14,7 +14,7 @@
 
 | hook | いつ | 何をするか |
 |---|---|---|
-| SessionStart | セッション開始・再開・圧縮後 | MEMORY.md、当日ログの目次、未記録の `archive/` タグ、未コミットの変更（あなたの変更の検出用）を自動で読み込ませる |
+| SessionStart | セッション開始・再開・圧縮後 | MEMORY.md、当日ログの目次、未記録の `archive/` タグ（MEMORY.md にも docs/decisions.md にも無いもの）、未コミットの変更（あなたの変更の検出用）を自動で読み込ませる |
 | Stop（スクリプト） | 応答が終わるたび | `.research-memory.json` の `watch`（既定は `src/` `configs/` `scripts/`）がこのセッション中に変わったのに今日のログが更新されていなければ、終了を止めてログを書かせる。同じ変更では1回だけ |
 | Stop（AI判定） | 応答が終わるたび | 議論での決定・考察・ミーティング報告などがあったのにログに書いていなければ、ログを書かせる |
 | PreCompact | コンテキスト圧縮の直前 | 会話の全文の控えを `.git/research-memory/transcripts/` に保存（圧縮後に未記録の内容をログに起こせるように）。控えは14日で自動削除 |
@@ -76,7 +76,7 @@ Claude Code で次を実行します。
 /research-memory:research-init
 ```
 
-AGENTS.md・CLAUDE.md・CONTRIBUTING.md・MEMORY.md・docs/（実験一覧 experiments.md、結果の索引 results.md、実行手順 how_to_run.md、過去の判断 decisions.md、指摘・好みの記録 feedback.md を含む）・logs/_template.md・.research-memory.json が作られます。その後、AGENTS.md・CONTRIBUTING.md・docs/how_to_run.md の `<...>` と docs/research_context.md を埋めてください（AI と相談しながら埋めてかまいません。確定させるのはあなたです）。
+AGENTS.md・CLAUDE.md・CONTRIBUTING.md・MEMORY.md・docs/（実験一覧 experiments.md、結果の索引 results.md、実行手順 how_to_run.md、過去の判断 decisions.md、MEMORY.md の見直し方 memory_rules.md、指摘・好みの記録 feedback.md を含む）・logs/_template.md・.research-memory.json が作られます。取り消せない操作（強制プッシュ・`git reset --hard`・`git clean` など）を止める `.claude/settings.json` は、足す規則を見せて確認してから作ります（既にあれば、足りない規則だけを足します）。その後、AGENTS.md・CONTRIBUTING.md・docs/how_to_run.md の `<...>` と docs/research_context.md を埋めてください（AI と相談しながら埋めてかまいません。確定させるのはあなたです）。
 
 ## 新しい版に更新する（プラグインと研究リポジトリの両方）
 
@@ -127,7 +127,7 @@ Claude Code で `/reload-plugins` を実行します（開いているセッシ�
 
 - logs/・MEMORY.md・docs/ は研究コードと同じリポジトリで GitLab 管理。記録の更新は `notes:` で始まる別コミットにする。AI は依頼されるまでコミットしない（区切りでコミット内容を提案するだけ）
 - 案ごとにブランチを切り、MEMORY.md もブランチごとに分かれてよい。マージ時の MEMORY.md の書き換えは自分で指示する
-- 不採用のブランチも main にマージする。ブランチは削除せず、不採用の印が要るときは `archive/<名前>` タグを付ける（MEMORY.md の却下表に載っていないタグは、セッション開始時に知らされる）
+- 不採用のブランチも main にマージする。ブランチは削除せず、不採用の印が要るときは `archive/<名前>` タグを付ける（MEMORY.md の却下表にも docs/decisions.md にも載っていないタグは、セッション開始時に知らされる）
 - `.research-memory.json` で監視ディレクトリ・タイムゾーンを変更できる
 
 ## 注意
