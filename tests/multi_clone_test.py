@@ -108,6 +108,7 @@ def main():
         check("SessionStart: 登録されていないサブの clone を知らせる",
               "Not registered for new sessions: B" in out and "A (" not in out.split("Not registered")[1][:40], out)
         settings = os.path.join(A, ".claude", "settings.local.json")
+        cfgp0 = os.path.join(A, ".multi-clone.local.json")
         os.makedirs(os.path.dirname(settings))
         with open(settings, "w", encoding="utf-8") as f:
             json.dump({"permissions": {"allow": ["Bash(ls:*)"]}, "model": "x"}, f)
@@ -140,7 +141,48 @@ def main():
         with open(settings, "w", encoding="utf-8") as f:
             json.dump({"permissions": {"additionalDirectories": ["../B"]}}, f)
         out = run(ADDDIRS, "--root", A)
-        check("add_dirs: 相対パスの登録も登録済みとみなす", "登録済み" in out, out)
+        check("add_dirs: 相対パスの登録は登録済みとみなさず、絶対パスを足す（基準が不明なため）",
+              "+ " + os.path.realpath(B) in out, out)
+        with open(cfgp0, "w") as f:
+            json.dump({"clones": {"A": ".", "B": "../B", "B2": B + "/"}}, f)
+        os.remove(settings)
+        run(ADDDIRS, "--root", A, "--apply")
+        with open(settings, encoding="utf-8") as f:
+            st = json.load(f)
+        check("add_dirs: 同じ clone を2つの名前で書いても1回だけ足す",
+              st["permissions"]["additionalDirectories"] == [os.path.realpath(B)], json.dumps(st))
+        with open(cfgp0, "w") as f:
+            json.dump({"clones": {"A": ".", "B": "../B"}}, f)
+        out = hook("session_start.py", {"cwd": A, "source": "clear"}, A)
+        check("SessionStart: /clear の後は信頼の案内を出さない", "trusted folder" not in out, out)
+        real_settings = os.path.join(base, "dotfiles-settings.json")
+        with open(real_settings, "w", encoding="utf-8") as f:
+            json.dump({"model": "y"}, f)
+        os.chmod(real_settings, 0o640)
+        os.remove(settings)
+        os.symlink(real_settings, settings)
+        run(ADDDIRS, "--root", A, "--apply")
+        with open(real_settings, encoding="utf-8") as f:
+            st = json.load(f)
+        check("add_dirs: シンボリックリンクならリンク先に書き、権限を引き継ぐ",
+              os.path.islink(settings) and st.get("model") == "y"
+              and st["permissions"]["additionalDirectories"] == [os.path.realpath(B)]
+              and (os.stat(real_settings).st_mode & 0o777) == 0o640, json.dumps(st))
+        os.remove(settings)
+        with open(settings, "w", encoding="utf-8") as f:
+            json.dump({}, f)
+        git(A, "add", "-f", ".multi-clone.local.json")
+        out = run(ADDDIRS, "--root", A)
+        check("add_dirs: .multi-clone.local.json がコミット対象なら知らせる", "git rm --cached .multi-clone.local.json" in out, out)
+        git(A, "rm", "-q", "--cached", ".multi-clone.local.json")
+        nongit = os.path.join(base, "nongit")
+        os.makedirs(nongit)
+        with open(os.path.join(nongit, ".multi-clone.local.json"), "w") as f:
+            json.dump({"clones": {"A": ".", "B": B}}, f)
+        run(ADDDIRS, "--root", nongit, "--apply")
+        check("add_dirs: Git リポジトリでなければ .git を作らない",
+              not os.path.exists(os.path.join(nongit, ".git"))
+              and os.path.isfile(os.path.join(nongit, ".claude", "settings.local.json")))
         with open(os.path.join(USER_CFG["dir"], "settings.json"), "w", encoding="utf-8") as f:
             json.dump({"permissions": {"additionalDirectories": [B]}}, f)
         os.remove(settings)

@@ -56,13 +56,17 @@ def main():
         if str(name) not in names:
             print(f"注意: clone「{name}」（{p}）が見つからないので飛ばします。")
     subs = [c for c in cl if not c[2]]
+    is_repo = run_git(["rev-parse", "--git-dir"], root) is not None
     if not subs:
         print("サブの clone がありません（設定の clones にセッションのルート以外の clone を書いてください）。")
         return 1
 
     # 設定ファイルを読む（壊れていたら書かない）
     path = os.path.join(root, SETTINGS_LOCAL)
-    if tracked(root, SETTINGS_LOCAL):
+    if is_repo and tracked(root, CONFIG_NAME):
+        print(f"注意: {CONFIG_NAME} が Git で管理されています（このマシンだけの設定なので、コミットしない）。"
+              f"`git rm --cached {CONFIG_NAME}` で管理から外すかを、ユーザーが決めてください。")
+    if is_repo and tracked(root, SETTINGS_LOCAL):
         print(f"{SETTINGS_LOCAL} が Git で管理されているので、書きません（このマシンのパスがコミットされ、"
               "Claude Code も Git で管理された settings.local.json の追加のディレクトリは使わない場合があるため）。"
               f"`git rm --cached {SETTINGS_LOCAL}` で管理から外すかを、ユーザーが決めてください。")
@@ -80,11 +84,20 @@ def main():
     if not isinstance(current, list):
         print(f"{path} の形が想定と違う（permissions.additionalDirectories が配列でない）ので、書きません。")
         return 1
-    resolved = [
-        os.path.normpath(os.path.join(root, os.path.expanduser(d))) for d in current if isinstance(d, str) and d.strip()
+    # 相対パスの基準は公式ドキュメントに書かれていないので、相対パスの項目は登録済みとみなさない（絶対パスを足す）
+    absolute = [
+        os.path.expanduser(d.strip()) for d in current
+        if isinstance(d, str) and os.path.isabs(os.path.expanduser(d.strip()))
     ]
-    add = [(c[0], os.path.realpath(c[1])) for c in subs if not is_covered(c[1], resolved)]
-    excl = [rel for rel in (CONFIG_NAME, SETTINGS_LOCAL) if not ignored(root, rel)]
+    add = []
+    for c in subs:
+        real = os.path.realpath(c[1])
+        if not is_covered(real, absolute) and real not in [p for _, p in add]:
+            add.append((c[0], real))
+    excl = [
+        rel for rel in (CONFIG_NAME, SETTINGS_LOCAL)
+        if is_repo and not ignored(root, rel) and not tracked(root, rel)
+    ]
 
     print(f"セッションのルート: {root}")
     if add:
@@ -106,16 +119,21 @@ def main():
     if add:
         data.setdefault("permissions", {})
         data["permissions"]["additionalDirectories"] = list(current) + [p for _, p in add]
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path))
+        # シンボリックリンクならリンク先を書き換え、元のファイルの権限を引き継ぐ
+        target = os.path.realpath(path)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=os.path.dirname(target))
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
             f.write("\n")
-        os.replace(tmp, path)
+        try:
+            os.chmod(tmp, os.stat(target).st_mode & 0o7777 if os.path.exists(target) else 0o644)
+        except OSError:
+            pass
+        os.replace(tmp, target)
         print(f"{path} に書きました。")
     if excl:
-        ex = run_git(["rev-parse", "--git-path", "info/exclude"], root)
-        ex = os.path.join(root, ex.strip()) if ex else os.path.join(root, ".git", "info", "exclude")
+        ex = os.path.join(root, run_git(["rev-parse", "--git-path", "info/exclude"], root).strip())
         os.makedirs(os.path.dirname(ex), exist_ok=True)
         with open(ex, "a+", encoding="utf-8") as f:
             f.seek(0)

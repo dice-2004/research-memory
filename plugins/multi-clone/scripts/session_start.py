@@ -108,7 +108,8 @@ def main():
             "(scripts/add_dirs.py). If one is not among your working directories now, you cannot edit it in this session "
             "until the user runs `/add-dir <path>` or starts a new session after registering."
         )
-    if len(missing) < len(cl) - 1:
+    # 設定は起動時に読まれるので、/clear・/compact の後（clone-init の直後など）には出さない
+    if len(missing) < len(cl) - 1 and data.get("source") in (None, "startup", "resume"):
         out.append(
             "Registered sub clones should be among your working directories. If one is not, tell the user in Japanese: "
             "Claude Code applies additionalDirectories from the project's settings files only in a trusted folder, "

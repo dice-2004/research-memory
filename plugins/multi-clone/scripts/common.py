@@ -211,7 +211,7 @@ def research_timezone(path):
 SETTINGS_LOCAL = os.path.join(".claude", "settings.local.json")
 
 
-def _dirs_in(settings_path, root):
+def _dirs_in(settings_path):
     """設定ファイルの permissions.additionalDirectories を絶対パスの一覧で返す。"""
     try:
         with open(settings_path, encoding="utf-8") as f:
@@ -222,8 +222,10 @@ def _dirs_in(settings_path, root):
     out = []
     for d in dirs if isinstance(dirs, list) else []:
         if isinstance(d, str) and d.strip():
-            # 相対パスの基準は公式ドキュメントに書かれていない。ここではセッションのルートから見る（推測）
-            out.append(os.path.normpath(os.path.join(root, os.path.expanduser(d.strip()))))
+            # 相対パスの基準は公式ドキュメントに書かれていないので、絶対パスの項目だけを数える
+            d = os.path.expanduser(d.strip())
+            if os.path.isabs(d):
+                out.append(os.path.normpath(d))
     return out
 
 
@@ -237,7 +239,7 @@ def registered_dirs(root):
     ]
     out = []
     for p in paths:
-        out.extend(_dirs_in(p, root))
+        out.extend(_dirs_in(p))
     return out
 
 

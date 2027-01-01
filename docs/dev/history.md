@@ -95,7 +95,7 @@
 | 0.4.4 | 761ca26 | vitcore-loco からの逆輸入（第4弾）: AGENTS.md §2・§3・§4・§5、how_to_run.md §2〜§4、results.md の列名、`docs/memory_rules.md`（新設）、`claude-settings.json`（新設。research-init の C で `.claude/settings.json` に足す）、research-log Skill §4、decisions.md の冒頭。template_diff.py: settings.json の規則の比較、比べた版の後に増えたテンプレートが研究側にもとからあれば今のテンプレートと比べる。個人ノートは personal-note の実行を案内する形に（experiment Skill §7 も）。起動時の archive タグの確認で docs/decisions.md も見る（CONTRIBUTING.md・README・README-use の説明も）。試験に5項目 |
 | multi-clone 0.1.2 | 761ca26 | サブの clone の archive タグの確認で、主の docs/decisions.md も見る。試験に1項目 |
 | 0.4.5 | （未マージ） | テンプレートの CONTRIBUTING.md「Claude Code との作業場所」: ほかの clone は `--add-dir` ではなく、multi-clone の clone-init でメインの clone の `.claude/settings.local.json` に登録して新しいセッションに自動で加える、と書き換え（この1文だけ） |
-| multi-clone 0.1.3 | （未マージ） | clone-init でサブの clone を `.claude/settings.local.json` の `permissions.additionalDirectories` に登録する（`skills/clone-init/scripts/add_dirs.py`。表示だけ→`--apply` で書く。`.git/info/exclude` にも足す）。起動時に、登録されていないサブの clone・信頼していないフォルダの可能性・worktree で開いたセッションを知らせる。README の導入を Remote Control・デスクトップアプリ向けに。試験に11項目 |
+| multi-clone 0.1.3 | （未マージ） | clone-init でサブの clone を `.claude/settings.local.json` の `permissions.additionalDirectories` に登録する（`skills/clone-init/scripts/add_dirs.py`。表示だけ→`--apply` で書く。`.git/info/exclude` にも足す）。起動時に、登録されていないサブの clone・信頼していないフォルダの可能性・worktree で開いたセッションを知らせる。README の導入を Remote Control・デスクトップアプリ向けに。試験に16項目 |
 
 ## 5. 未解決・未検証
 
