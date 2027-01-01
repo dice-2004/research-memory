@@ -10,13 +10,17 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 from common import (  # noqa: E402
     CONFIG_NAME,
+    SETTINGS_LOCAL,
     branch,
     clones,
+    is_covered,
     is_research_root,
     load_config,
     load_state,
+    main_worktree,
     now_in,
     read_input,
+    registered_dirs,
     research_timezone,
     run_git,
     session_root,
@@ -39,6 +43,19 @@ def main():
     data = read_input()
     root = session_root(data)
     cfg, problems = load_config(root)
+    if not cfg and not problems:
+        # Remote Control の --spawn worktree などで worktree に開くと、設定ファイル（Git 管理外）が無い
+        main = main_worktree(root)
+        if main and os.path.isfile(os.path.join(main, CONFIG_NAME)):
+            print(
+                f"# multi-clone: this session runs in a git worktree ({root}), not in the main folder ({main})\n"
+                f"The multi-clone settings ({CONFIG_NAME}) are in the main folder, so clone protection is OFF here "
+                "and the other clones may not be added to this session.\n"
+                "Tell the user this in Japanese in your first reply: start sessions in the main folder "
+                "(for Remote Control, run `claude remote-control` there with `--spawn same-dir`, the default; "
+                "not `--spawn worktree`)."
+            )
+        return 0
     if not cfg:
         if problems:
             print(
@@ -77,6 +94,26 @@ def main():
                 mark += f" ({measuring['note']})"
             mark += " **"
         out.append(f"- {name}: {path} [{role}] branch {branch(path)}{mark}")
+
+    # サブの clone が新しいセッションに自動で加わるか（ルートの .claude/settings.local.json などに登録済みか）
+    dirs = registered_dirs(root)
+    missing = [c for c in cl if not c[2] and not is_covered(c[1], dirs)]
+    if missing:
+        out.append(
+            "\nNot registered for new sessions: "
+            + ", ".join(f"{c[0]} ({c[1]})" for c in missing)
+            + f". They are not in permissions.additionalDirectories of {os.path.join(root, SETTINGS_LOCAL)} "
+            "(or other settings), so a new session does not include them automatically. "
+            "Tell the user in Japanese in your first reply and offer to run the clone-init Skill's registration step "
+            "(scripts/add_dirs.py). If one is not among your working directories now, you cannot edit it in this session "
+            "until the user runs `/add-dir <path>` or starts a new session after registering."
+        )
+    if len(missing) < len(cl) - 1:
+        out.append(
+            "Registered sub clones should be among your working directories. If one is not, tell the user in Japanese: "
+            "Claude Code applies additionalDirectories from the project's settings files only in a trusted folder, "
+            "so run `claude` once in the session root and accept the trust prompt (or put the path in ~/.claude/settings.json)."
+        )
 
     out.append(
         "\nRules (follow them; they override any 'same folder, same branch' rule in AGENTS.md / CONTRIBUTING.md):\n"
