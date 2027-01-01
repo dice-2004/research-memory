@@ -1,11 +1,11 @@
 ---
 name: clone-init
-description: 同じリポジトリの clone を複数並べて1つのセッションで使い始めるときの初期設定。設定ファイル .multi-clone.local.json を作り、AGENTS.md・CONTRIBUTING.md などの規則を複数 clone の運用に合わせる案を出す（承認してから書く）。
+description: 同じリポジトリの clone を複数並べて1つのセッションで使い始めるときの初期設定。設定ファイル .multi-clone.local.json を作り、サブの clone をセッションのルートの .claude/settings.local.json に登録して新しいセッションに自動で加わるようにし、AGENTS.md・CONTRIBUTING.md などの規則を複数 clone の運用に合わせる案を出す（どれも承認してから書く）。
 ---
 
 # Setting up several clones in one session
 
-Goal: one Claude Code session, started in the main clone (the session root), with the other clones added as additional directories (`claude --add-dir ../B` or `/add-dir`). This plugin only needs to be enabled in the session root's project.
+Goal: one Claude Code session, started in the main clone (the session root), with the other clones added as additional directories. Step 1 registers them in the session root's `.claude/settings.local.json` (`permissions.additionalDirectories`), so every new session started in the session root gets them automatically, however it is started (the `claude` CLI, Remote Control, the Claude desktop app). `--add-dir` or `/add-dir` is then only for a one-off extra folder. This plugin only needs to be enabled in the session root's project.
 
 Nothing is changed without the user's approval. Talk to the user in Japanese.
 
@@ -18,7 +18,11 @@ Nothing is changed without the user's approval. Talk to the user in Japanese.
    { "clones": { "A": ".", "B": "../B" } }
    ```
    Optional keys (defaults are in `scripts/common.py`): `heavy_commands` (regexes of commands that need confirmation in other clones while a measurement runs), `measure_writable` (paths in the measured clone that Claude may still write; default logs, docs, MEMORY.md, results, outputs), `branch_number_pattern`. Propose adjustments to `heavy_commands` and `measure_writable` if the repository uses other script names or output folders.
-4. This file is machine-specific. Add `.multi-clone.local.json` to `.git/info/exclude` (ask first). Do not commit it.
+4. Register the sub clones for new sessions. Run `python3 ${CLAUDE_SKILL_DIR}/scripts/add_dirs.py --root <session root>` (it only shows what it would change), show the user its output, and with approval run it again with `--apply`. It adds the sub clones' absolute paths to `permissions.additionalDirectories` in the session root's `.claude/settings.local.json`, keeping every other key and entry, and adds `.multi-clone.local.json` and `.claude/settings.local.json` to `.git/info/exclude` if Git does not ignore them yet. Both files are machine-specific: never commit them. If the script refuses (the file is tracked by Git or is not valid JSON), do not write the file yourself; tell the user why.
+   - The setting takes effect in sessions started after it is written. For the current session, the user can run `/add-dir <path>` once, or start a new session.
+   - If the user starts sessions through Remote Control, `claude remote-control` must run in the session root with `--spawn same-dir` (the default). With `--spawn worktree`, each session opens in a separate worktree where `.multi-clone.local.json` does not exist, so this plugin is off there (the session start says so).
+   - If the clones change later (a clone renamed, moved or added), update `.multi-clone.local.json` and run the script again. It never removes entries: propose removing an old path from `.claude/settings.local.json` and edit it only with approval.
+   - Alternative without the script: `/add-dir <path>` and choosing "Yes, and remember this directory" writes the same setting.
 5. For each clone, check what is not in Git and needed to run (datasets, model caches, `.env`, local configs). Propose copies or symlinks; never move or delete the user's data.
 
 ## 2. Rules in the repository
@@ -39,4 +43,4 @@ If the clones have `MEMORY.md` and `logs/` (research-memory), also tell the user
 
 ## 4. Finish
 
-Run a quick check: start a new session in the session root and confirm that the session start shows every clone. Explain the measure and branch-number Skills in two lines.
+Ask the user to start a new session in the session root the way they usually do (e.g. from Remote Control or the desktop app) and check there that the session start shows every clone without a "Not registered for new sessions" line, and that the sub clones are among the session's working directories. Explain the measure and branch-number Skills in two lines.

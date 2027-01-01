@@ -4,7 +4,7 @@
 
 同じリポジトリの clone を複数並べて使うときの決まり。使っている間は、「同じフォルダ・同じブランチで作業する」などの1つのフォルダを前提にした決まりより、この節を優先する。
 
-- **clone と役割**: <A（`<パス>`）: セッションのルート>、<B（`<パス>`）: サブ>。一覧はセッションのルートの `.multi-clone.local.json`（Git では管理しない）。Claude のセッションはルートで1つだけ起動し、サブは `--add-dir` で加える。
+- **clone と役割**: <A（`<パス>`）: セッションのルート>、<B（`<パス>`）: サブ>。一覧はセッションのルートの `.multi-clone.local.json`（Git では管理しない）。Claude のセッションはルートで1つだけ起動する。サブはルートの `.claude/settings.local.json`（Git では管理しない）の `permissions.additionalDirectories` に登録してあるので、新しいセッションに自動で加わる（clone-init で設定。Remote Control は `--spawn same-dir` で起動する）。
 - **ブランチ**: clone ごとに別のブランチで作業する。同じブランチを2つの clone で開かない。新しいブランチの番号は、すべての clone と origin を見て決める（branch-number Skill）。
 - **作業の前の確認**: Claude は、clone に入って作業する前に、その clone で `pwd` と `git branch --show-current` を確かめる。
 - **計測中**: どの clone で計測しているかを記録する（measure Skill）。計測中の clone のコードは編集しない（結果と記録は書いてよい）。ほかの clone では、GPU を使う試し実行・テスト・学習など重い処理をしない。同じマシンで動かすと計測結果が変わるため。

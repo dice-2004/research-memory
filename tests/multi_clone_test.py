@@ -16,6 +16,9 @@ PLUGIN = os.path.join(ROOT, "plugins", "multi-clone")
 SCRIPTS = os.path.join(PLUGIN, "scripts")
 MEASURE = os.path.join(PLUGIN, "skills", "measure", "scripts", "measure.py")
 NEXTNUM = os.path.join(PLUGIN, "skills", "branch-number", "scripts", "next_number.py")
+ADDDIRS = os.path.join(PLUGIN, "skills", "clone-init", "scripts", "add_dirs.py")
+# ユーザーの設定（~/.claude/settings.json）を試験に混ぜないための置き場（main で作る）
+USER_CFG = {"dir": None}
 
 results = []
 
@@ -27,6 +30,8 @@ def check(name, ok, detail=""):
 
 def env_with(project_dir=None):
     e = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}
+    if USER_CFG["dir"]:
+        e["CLAUDE_CONFIG_DIR"] = USER_CFG["dir"]
     if project_dir:
         e["CLAUDE_PROJECT_DIR"] = project_dir
     return e
@@ -68,6 +73,8 @@ def bash(cmd, cwd, project_dir):
 
 def main():
     base = tempfile.mkdtemp(prefix="mc-test-")
+    USER_CFG["dir"] = os.path.join(base, "user-claude")
+    os.makedirs(USER_CFG["dir"])
     try:
         origin = os.path.join(base, "origin.git")
         seed = os.path.join(base, "seed")
@@ -96,6 +103,108 @@ def main():
         check("SessionStart: 全部の clone とブランチを出す",
               "A: " in out and "exp/001_a" in out and "B: " in out and "exp/003_b" in out, out)
         check("SessionStart: 単独では research-memory の節を出さない", "research-memory" not in out, out)
+
+        # 2b. サブの clone を新しいセッションに自動で加える登録（clone-init の add_dirs.py）
+        check("SessionStart: 登録されていないサブの clone を知らせる",
+              "Not registered for new sessions: B" in out and "A (" not in out.split("Not registered")[1][:40], out)
+        settings = os.path.join(A, ".claude", "settings.local.json")
+        cfgp0 = os.path.join(A, ".multi-clone.local.json")
+        os.makedirs(os.path.dirname(settings))
+        with open(settings, "w", encoding="utf-8") as f:
+            json.dump({"permissions": {"allow": ["Bash(ls:*)"]}, "model": "x"}, f)
+        out = run(ADDDIRS, "--root", A)
+        check("add_dirs: 表示だけでは書かない",
+              os.path.realpath(B) in out and "--apply" in out
+              and "additionalDirectories" not in open(settings, encoding="utf-8").read(), out)
+        out = run(ADDDIRS, "--root", A, "--apply")
+        with open(settings, encoding="utf-8") as f:
+            st = json.load(f)
+        check("add_dirs --apply: B の絶対パスを足し、ほかのキーは残す",
+              st["permissions"].get("additionalDirectories") == [os.path.realpath(B)]
+              and st["permissions"]["allow"] == ["Bash(ls:*)"] and st["model"] == "x", json.dumps(st))
+        excl = subprocess.run(["git", "check-ignore", "-q", ".claude/settings.local.json"], cwd=A).returncode == 0 \
+            and subprocess.run(["git", "check-ignore", "-q", ".multi-clone.local.json"], cwd=A).returncode == 0
+        check("add_dirs --apply: 2つのファイルを .git/info/exclude に足す", excl, out)
+        out = run(ADDDIRS, "--root", A, "--apply")
+        with open(settings, encoding="utf-8") as f:
+            st = json.load(f)
+        check("add_dirs: 2回目は何も足さない（重複しない）",
+              "登録済み" in out and len(st["permissions"]["additionalDirectories"]) == 1, out)
+        out = hook("session_start.py", {"cwd": A, "source": "startup"}, A)
+        check("SessionStart: 登録したら知らせず、加わっていなければ信頼を確かめるよう伝える",
+              "Not registered" not in out and "trusted folder" in out, out)
+        with open(settings, "w", encoding="utf-8") as f:
+            json.dump({"permissions": {"additionalDirectories": "x"}}, f)
+        out = run(ADDDIRS, "--root", A, "--apply")
+        check("add_dirs: 形の違う設定ファイルは書き換えない",
+              "書きません" in out and json.load(open(settings, encoding="utf-8"))["permissions"]["additionalDirectories"] == "x", out)
+        with open(settings, "w", encoding="utf-8") as f:
+            json.dump({"permissions": {"additionalDirectories": ["../B"]}}, f)
+        out = run(ADDDIRS, "--root", A)
+        check("add_dirs: 相対パスの登録は登録済みとみなさず、絶対パスを足す（基準が不明なため）",
+              "+ " + os.path.realpath(B) in out, out)
+        with open(cfgp0, "w") as f:
+            json.dump({"clones": {"A": ".", "B": "../B", "B2": B + "/"}}, f)
+        os.remove(settings)
+        run(ADDDIRS, "--root", A, "--apply")
+        with open(settings, encoding="utf-8") as f:
+            st = json.load(f)
+        check("add_dirs: 同じ clone を2つの名前で書いても1回だけ足す",
+              st["permissions"]["additionalDirectories"] == [os.path.realpath(B)], json.dumps(st))
+        with open(cfgp0, "w") as f:
+            json.dump({"clones": {"A": ".", "B": "../B"}}, f)
+        out = hook("session_start.py", {"cwd": A, "source": "clear"}, A)
+        check("SessionStart: /clear の後は信頼の案内を出さない", "trusted folder" not in out, out)
+        real_settings = os.path.join(base, "dotfiles-settings.json")
+        with open(real_settings, "w", encoding="utf-8") as f:
+            json.dump({"model": "y"}, f)
+        os.chmod(real_settings, 0o640)
+        os.remove(settings)
+        os.symlink(real_settings, settings)
+        run(ADDDIRS, "--root", A, "--apply")
+        with open(real_settings, encoding="utf-8") as f:
+            st = json.load(f)
+        check("add_dirs: シンボリックリンクならリンク先に書き、権限を引き継ぐ",
+              os.path.islink(settings) and st.get("model") == "y"
+              and st["permissions"]["additionalDirectories"] == [os.path.realpath(B)]
+              and (os.stat(real_settings).st_mode & 0o777) == 0o640, json.dumps(st))
+        os.remove(settings)
+        with open(settings, "w", encoding="utf-8") as f:
+            json.dump({}, f)
+        git(A, "add", "-f", ".multi-clone.local.json")
+        out = run(ADDDIRS, "--root", A)
+        check("add_dirs: .multi-clone.local.json がコミット対象なら知らせる", "git rm --cached .multi-clone.local.json" in out, out)
+        git(A, "rm", "-q", "--cached", ".multi-clone.local.json")
+        nongit = os.path.join(base, "nongit")
+        os.makedirs(nongit)
+        with open(os.path.join(nongit, ".multi-clone.local.json"), "w") as f:
+            json.dump({"clones": {"A": ".", "B": B}}, f)
+        run(ADDDIRS, "--root", nongit, "--apply")
+        check("add_dirs: Git リポジトリでなければ .git を作らない",
+              not os.path.exists(os.path.join(nongit, ".git"))
+              and os.path.isfile(os.path.join(nongit, ".claude", "settings.local.json")))
+        with open(os.path.join(USER_CFG["dir"], "settings.json"), "w", encoding="utf-8") as f:
+            json.dump({"permissions": {"additionalDirectories": [B]}}, f)
+        os.remove(settings)
+        out = hook("session_start.py", {"cwd": A, "source": "startup"}, A)
+        check("SessionStart: ユーザーの設定にあれば知らせない", "Not registered" not in out, out)
+        os.remove(os.path.join(USER_CFG["dir"], "settings.json"))
+        with open(settings, "w", encoding="utf-8") as f:
+            json.dump({}, f)
+        git(A, "add", "-f", ".claude/settings.local.json")
+        out = run(ADDDIRS, "--root", A, "--apply")
+        check("add_dirs: Git で管理されている settings.local.json には書かない",
+              "Git で管理されている" in out and json.load(open(settings, encoding="utf-8")) == {}, out)
+        git(A, "rm", "-q", "--cached", ".claude/settings.local.json")
+        run(ADDDIRS, "--root", A, "--apply")
+
+        # 2c. worktree で開いたセッション（Remote Control の --spawn worktree など）
+        wt = os.path.join(base, "wt")
+        git(A, "worktree", "add", "-q", "-b", "tmp/wt", wt)
+        out = hook("session_start.py", {"cwd": wt, "source": "startup"}, wt)
+        check("SessionStart: worktree で開いたら、multi-clone が効かないと知らせる",
+              "git worktree" in out and "--spawn same-dir" in out, out)
+        git(A, "worktree", "remove", "--force", wt)
 
         # 3. 計測中の保護
         out = run(MEASURE, "--root", B, "start", "A", project_dir=None)

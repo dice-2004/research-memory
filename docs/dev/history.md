@@ -43,6 +43,7 @@
 | vitcore-loco の 0.3.6 以降の変更から汎用の部分を逆輸入（第4弾）: MR（PR）とそのためのプッシュも依頼制・マージはユーザー、hook や許可の設定で止められたら別の書き方で避けずに伝える、不慣れな分野は用語を並べるだけにしない、自分の実験のコードは前の実験IDの結果を読み自分の実験IDのフォルダに書く、目で確かめる図は見るためだけ（手法の選択に使わない）、results.md の列名を「何の結果か」に。研究固有の部分（Docker の手順・個人ノートの番号・用語集の運用）は外した | 研究側の差分（template_diff.py の出力）をユーザーが貼り、Claude が仕分けてユーザーが了承（2026-12-31） | 0.4.4 |
 | 実験の結果が出たら、個人ノートは Claude が直接書かず、`/research-memory:personal-note` の実行を案内する（AGENTS.md §5、how_to_run.md §4、experiment Skill §7） | vitcore-loco は「Claude が個人ノートに必ず書く」運用だったが、テンプレートの personal-note は呼んだときだけ動く。違いはコマンドを1回打つ手間と、書式が Skill の見本にそろうこと。ユーザー「大差ないので、どちらでもよい」（2026-12-31）を受け、案内する形にした | 0.4.4 |
 | 起動時の archive タグの確認で、MEMORY.md に加えて `docs/decisions.md` も見る（research-memory と multi-clone） | テンプレートの決まりどおり却下の行を decisions.md に移すと、毎回「未記録」と出ていた。vitcore-loco が CONTRIBUTING.md からこの説明を消していたことから気づいた（2026-12-30） | 0.4.4 |
+| multi-clone の clone-init が、サブの clone の絶対パスをセッションのルートの `.claude/settings.local.json`（コミットしない）の `permissions.additionalDirectories` に書く（`add_dirs.py`、承認制、足すだけ）。以後、ルートで起動する新しいセッションに、CLI・Remote Control・デスクトップアプリのどれから起動してもサブが加わる。起動時に、登録されていないサブの clone と、worktree で開いたセッション（multi-clone が効かない）を知らせる | ユーザーはデスクトップアプリから Remote Control 経由でセッションを起動するので `--add-dir` を渡す場面がない。ユーザー（2027-01-01）:「今後も使うんだからそれは自動でやってほしい」「clone-init をやったら新しいセッションを作った時に二つ目のリポジトリが常に追加されるようにする」 | multi-clone 0.1.3 |
 | MEMORY.md の見直し方を `docs/memory_rules.md`（テンプレート新設）に置く: 節ごとに「古くなったら書き換える・まとめる・消す・どこへ移す」の表。実験ごとの行は直近の2つまで詳しく、それより前は experiments.md・results.md を指す1行に。AGENTS.md §5 の長い1文はこのファイルを指す1行に置き換え、research-log Skill §4・decisions.md からも指す | vitcore-loco で 2026-12-16 に作り、12-29 に AGENTS.md から移したもの（記事の点検 #6「AGENTS.md の重複」と同じ方向）。研究固有の部分がほぼない。ユーザーが「両方入れる」を選んだ（2026-12-31） | 0.4.4 |
 | 取り消せない操作は `.claude/settings.json` の deny、承認が要る操作は ask で止める（テンプレート `claude-settings.json`）。research-init が置き場所を研究に合わせ（data・結果の置き場・個人ノート、他人のコードのフォルダ）、既存の規則は消さずに足りない規則だけを承認つきで足す。template_diff.py は deny・ask の規則だけを比べる（allow はテンプレートの規則と同じものだけ、ほかのキーは出さない）。読み取りの禁止（機密の遮断）は入れない | 記事の点検 #1（取り消せない操作が文章のルールだけで守られている）。vitcore-loco が 12-29 に同じ方向の設定を入れていた。ask は auto mode でも確認を出す（code.claude.com/docs/en/permissions、12-31 確認）。vitcore-loco の `git * --hard*` は `*` がサブコマンドの前にあるので `git reset *--hard*` に、引数なしの `git push` は `git push *` が当たるので省いた。ユーザーが「両方入れる」を選んだ（2026-12-31） | 0.4.4 |
 
@@ -91,8 +92,10 @@
 | 0.4.2 | c47699f | `personal-note` Skill（個人ノート。templates/ に索引・用語集・結果・検討・調査・資料の解説の見本）、`.research-memory.json` の `personal_notes_dir`、AGENTS.md の「いつ何を使うか」に1行、Stop の AI 判定の対象外にノート作りを追加、literature Skill に個人ノートは別と一言 |
 | 0.4.3 | ca9201a | 2つの clone の運用で、ログ・編集の印・記録漏れの検出を clone ごとに（common.py の `sub_roots`、record_edit.py・stop_check.py・session_start.py、research-log Skill §2）。CONTRIBUTING.md・AGENTS.md の「Claude Code との作業場所」を複数 clone でも通る形に。不採用のブランチも main にマージする運用に合わせる（CONTRIBUTING.md・experiments.md・README・README-use）。ほかの clone の失敗（.git に書けないなど）でセッションのルートの hook を止めない。試験に15項目 |
 | multi-clone 0.1.1 | ca9201a | clone-init: research-memory 0.4.3 以上のテンプレートの決まりはそのまま使い、足りない項目だけ足す。計測中でないときに実行。README に research-memory 0.4.3 との分担 |
-| 0.4.4 | （未マージ、PR 7） | vitcore-loco からの逆輸入（第4弾）: AGENTS.md §2・§3・§4・§5、how_to_run.md §2〜§4、results.md の列名、`docs/memory_rules.md`（新設）、`claude-settings.json`（新設。research-init の C で `.claude/settings.json` に足す）、research-log Skill §4、decisions.md の冒頭。template_diff.py: settings.json の規則の比較、比べた版の後に増えたテンプレートが研究側にもとからあれば今のテンプレートと比べる。個人ノートは personal-note の実行を案内する形に（experiment Skill §7 も）。起動時の archive タグの確認で docs/decisions.md も見る（CONTRIBUTING.md・README・README-use の説明も）。試験に5項目 |
-| multi-clone 0.1.2 | （未マージ） | サブの clone の archive タグの確認で、主の docs/decisions.md も見る。試験に1項目 |
+| 0.4.4 | 761ca26 | vitcore-loco からの逆輸入（第4弾）: AGENTS.md §2・§3・§4・§5、how_to_run.md §2〜§4、results.md の列名、`docs/memory_rules.md`（新設）、`claude-settings.json`（新設。research-init の C で `.claude/settings.json` に足す）、research-log Skill §4、decisions.md の冒頭。template_diff.py: settings.json の規則の比較、比べた版の後に増えたテンプレートが研究側にもとからあれば今のテンプレートと比べる。個人ノートは personal-note の実行を案内する形に（experiment Skill §7 も）。起動時の archive タグの確認で docs/decisions.md も見る（CONTRIBUTING.md・README・README-use の説明も）。試験に5項目 |
+| multi-clone 0.1.2 | 761ca26 | サブの clone の archive タグの確認で、主の docs/decisions.md も見る。試験に1項目 |
+| 0.4.5 | （未マージ） | テンプレートの CONTRIBUTING.md「Claude Code との作業場所」: ほかの clone は `--add-dir` ではなく、multi-clone の clone-init でメインの clone の `.claude/settings.local.json` に登録して新しいセッションに自動で加える、と書き換え（この1文だけ） |
+| multi-clone 0.1.3 | （未マージ） | clone-init でサブの clone を `.claude/settings.local.json` の `permissions.additionalDirectories` に登録する（`skills/clone-init/scripts/add_dirs.py`。表示だけ→`--apply` で書く。`.git/info/exclude` にも足す）。起動時に、登録されていないサブの clone・信頼していないフォルダの可能性・worktree で開いたセッションを知らせる。README の導入を Remote Control・デスクトップアプリ向けに。試験に16項目 |
 
 ## 5. 未解決・未検証
 
@@ -107,6 +110,7 @@
 - Stop の AI 判定の (f)（ユーザーの指摘・好みの記録漏れ）の精度。判定のプロンプトは応答の文面（last_assistant_message）だけを読ませる（ユーザーの発言は読ませていない）ので、Claude が指摘を受け入れたと文面に出ないと検出できない（0.4.1）。
 - `personal-note` で作ったノートが Obsidian で崩れずに読めるか、結果ノートの書式が実際のノートに合うか（実際のセッションで未確認）。
 - 0.4.4 の `.claude/settings.json` の規則（`git reset *--hard*`・`git push * +*` など）が、実際のセッションで狙いどおりに当たるか。multi-clone のサブの clone では Edit の規則（`/data/**` など）は効かない見込み（Bash の規則は効く）【推測】。
+- multi-clone 0.1.3 の自動の追加: A の `.claude/settings.local.json` の `additionalDirectories` で、Remote Control（デスクトップアプリから起動）の新しいセッションに B が加わるかは、実機で未確認。プロジェクトの設定のこのキーは信頼したフォルダでだけ効く（公式ドキュメント、開発環境の Claude Code 2.1.358 の表示でも確認）。ユーザーの設定に書けば信頼に関係なく加わる（同じく開発環境で確認）。
 - `guard_memory.py` は `git pull` / `git switch` / `git cherry-pick` による MEMORY.md の変更を検出しない（レビューで指摘。実害は小さいので保留）。
 
 ## 6. やりたいこと（ユーザーが言えば着手。勝手には始めない）

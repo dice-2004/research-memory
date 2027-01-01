@@ -205,3 +205,62 @@ def research_timezone(path):
             return json.load(f).get("timezone") or "Asia/Tokyo"
     except Exception:
         return "Asia/Tokyo"
+
+
+# サブの clone を新しいセッションに自動で加えるための登録先（Claude Code の設定。コミットしない）
+SETTINGS_LOCAL = os.path.join(".claude", "settings.local.json")
+
+
+def _dirs_in(settings_path):
+    """設定ファイルの permissions.additionalDirectories を絶対パスの一覧で返す。"""
+    try:
+        with open(settings_path, encoding="utf-8") as f:
+            data = json.load(f)
+        dirs = (data.get("permissions") or {}).get("additionalDirectories") or []
+    except Exception:
+        return []
+    out = []
+    for d in dirs if isinstance(dirs, list) else []:
+        if isinstance(d, str) and d.strip():
+            # 相対パスの基準は公式ドキュメントに書かれていないので、絶対パスの項目だけを数える
+            d = os.path.expanduser(d.strip())
+            if os.path.isabs(d):
+                out.append(os.path.normpath(d))
+    return out
+
+
+def registered_dirs(root):
+    """新しいセッションに加わる追加のディレクトリ（ルートの settings.local.json・settings.json とユーザーの設定）。"""
+    user_dir = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
+    paths = [
+        os.path.join(root, SETTINGS_LOCAL),
+        os.path.join(root, ".claude", "settings.json"),
+        os.path.join(user_dir, "settings.json"),
+    ]
+    out = []
+    for p in paths:
+        out.extend(_dirs_in(p))
+    return out
+
+
+def is_covered(path, dirs):
+    """path が dirs のどれか（またはその下）に入っているか。"""
+    real = os.path.realpath(path)
+    for d in dirs:
+        base = os.path.realpath(d)
+        if real == base or real.startswith(base.rstrip(os.sep) + os.sep):
+            return True
+    return False
+
+
+def main_worktree(root):
+    """root が git の追加の worktree なら、メインの worktree のパスを返す（そうでなければ None）。"""
+    gd = run_git(["rev-parse", "--absolute-git-dir"], root)
+    common = run_git(["rev-parse", "--git-common-dir"], root)
+    if not gd or not common:
+        return None
+    gd = os.path.realpath(gd.strip())
+    common = os.path.realpath(os.path.join(root, common.strip()))
+    if gd == common or os.path.basename(common) != ".git":
+        return None
+    return os.path.dirname(common)

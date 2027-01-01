@@ -47,7 +47,7 @@
 
 ## Claude Code との作業場所
 
-Claude Code（remote-control を含む）は、ユーザーと**同じフォルダ（このリポジトリのメインのフォルダ）・同じブランチ**で作業する（worktree 方式は使わない）。同じリポジトリの clone を複数並べて1つのセッションで使うとき（multi-clone）は、clone ごとに別のブランチにし、Claude はそれぞれの clone のフォルダで、その clone のブランチの上で作業する（セッションはメインの clone で起動し、ほかの clone は `--add-dir` で加える）。
+Claude Code（remote-control を含む）は、ユーザーと**同じフォルダ（このリポジトリのメインのフォルダ）・同じブランチ**で作業する（worktree 方式は使わない）。同じリポジトリの clone を複数並べて1つのセッションで使うとき（multi-clone）は、clone ごとに別のブランチにし、Claude はそれぞれの clone のフォルダで、その clone のブランチの上で作業する（セッションはメインの clone で起動する。ほかの clone は multi-clone の clone-init でメインの clone の `.claude/settings.local.json` に登録し、新しいセッションに自動で加える）。
 
 - remote-control は `--spawn same-dir` で起動する。`--spawn worktree` にすると、セッションごとに worktree と使い捨てのブランチ `worktree-bridge-cse_<ID>` が作られ、取り違えの元になる。
 - **セッションの最初**と、**別の clone に移って作業する前**に、Claude がそのフォルダで `pwd` と `git branch --show-current` を実行し、規則どおりのブランチにいるかを確かめる。worktree の中や `worktree-bridge-*` の上にいたら、作業の前にユーザーに伝える。同じブランチを2つの clone で開かない。
