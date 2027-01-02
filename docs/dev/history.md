@@ -96,7 +96,7 @@
 | multi-clone 0.1.2 | 761ca26 | サブの clone の archive タグの確認で、主の docs/decisions.md も見る。試験に1項目 |
 | 0.4.5 | f2001cc | テンプレートの CONTRIBUTING.md「Claude Code との作業場所」: ほかの clone は `--add-dir` ではなく、multi-clone の clone-init でメインの clone の `.claude/settings.local.json` に登録して新しいセッションに自動で加える、と書き換え（この1文だけ） |
 | multi-clone 0.1.3 | f2001cc | clone-init でサブの clone を `.claude/settings.local.json` の `permissions.additionalDirectories` に登録する（`skills/clone-init/scripts/add_dirs.py`。表示だけ→`--apply` で書く。`.git/info/exclude` にも足す）。起動時に、登録されていないサブの clone・信頼していないフォルダの可能性・worktree で開いたセッションを知らせる。README の導入を Remote Control・デスクトップアプリ向けに。試験に16項目 |
-| 0.4.6 | （未マージ） | research-init の Upgrade（B-4）: CONTRIBUTING.md などに multi-clone の clone-init が足した節があれば、テンプレートの複数 clone の記述（CONTRIBUTING.md「Claude Code との作業場所」と、そこを指す AGENTS.md の行の括弧書き）はあるものとみなし、足す・戻す案に出さない（vitcore-loco は 12/31 の research-init でその1文を取り込まず、1/2 に clone-init が節を足したため、次のアップグレードで同じ中身を足す案が出うる）。試験に1項目（その節の見出しを research-init が名指ししているか） |
+| 0.4.6 | 4902f3a | research-init の Upgrade（B-4）: CONTRIBUTING.md などに multi-clone の clone-init が足した節があれば、テンプレートの複数 clone の記述（CONTRIBUTING.md「Claude Code との作業場所」と、そこを指す AGENTS.md の行の括弧書き）はあるものとみなし、足す・戻す案に出さない（vitcore-loco は 12/31 の research-init でその1文を取り込まず、1/2 に clone-init が節を足したため、次のアップグレードで同じ中身を足す案が出うる）。試験に1項目（その節の見出しを research-init が名指ししているか） |
 
 ## 5. 未解決・未検証
 
