@@ -304,6 +304,15 @@ def main():
         check("branch-number: 全部の clone とタグを見る（origin なし）", "次の番号: 005" in out, out)
         out = run(NEXTNUM, project_dir=A)
         check("branch-number: origin のブランチも見る", "次の番号: 006" in out, out)
+
+        # 7. research-init のアップグレードが、clone-init の節の見出しで重複の提案を避ける
+        with open(os.path.join(PLUGIN, "skills", "clone-init", "templates", "rules.md"), encoding="utf-8") as f:
+            heading = next((l.strip() for l in f if l.startswith("## ")), "")
+        init_skill = os.path.join(ROOT, "plugins", "research-memory", "skills", "research-init", "SKILL.md")
+        with open(init_skill, encoding="utf-8") as f:
+            init_text = f.read()
+        check("research-init の Upgrade が clone-init の節の見出しを名指ししている",
+              bool(heading) and f"`{heading}`" in init_text, heading)
     finally:
         shutil.rmtree(base, ignore_errors=True)
 
